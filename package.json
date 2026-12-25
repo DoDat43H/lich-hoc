@@ -1,0 +1,20 @@
+{
+  "name": "lich-hoc-nong-lam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thời khóa biểu khóa 43 của Trường Trung cấp Nông Lâm Nghiệp Bình Dương",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test",
+    "build:pages": "node scripts/publish-pages.mjs"
+  },
+  "engines": {
+    "node": ">=20.18"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "express": "^5.2.1"
+  }
+}

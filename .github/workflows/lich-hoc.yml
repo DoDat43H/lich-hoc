@@ -1,0 +1,99 @@
+name: Lịch K43 — xuất bản và cập nhật
+on:
+  workflow_dispatch:
+  schedule:
+    # 00:05, 06:17 and 18:17 in Vietnam — separate fallback times.
+    - cron: '5 17 * * *'
+    - cron: '17 11,23 * * *'
+    # 08:35, 12:35 and 16:35 in Vietnam (only current and upcoming week).
+    - cron: '35 1,5,9 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lich-k43-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Đọc cấu hình Pages
+        id: pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+      - name: Chuẩn bị Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Mở gói triển khai tải bằng điện thoại
+        run: |
+          if [ -f lich-k43-goi.json ]; then
+            node --input-type=module - lich-k43-goi.json <<'K43_BUNDLE'
+          import { createHash } from 'node:crypto';
+          import { mkdir, readFile, writeFile } from 'node:fs/promises';
+          import { dirname, resolve } from 'node:path';
+
+          const file = process.argv[2];
+          if (!file) throw new Error('Thiếu tệp gói triển khai.');
+          const format = JSON.parse(await readFile(file,'utf8'));
+          const pathPattern = /^(?:package(?:-lock)?\.json|(?:public|lib|scripts|test)\/[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)*)$/;
+          if (format.version !== 1 || !Array.isArray(format.files) || format.files.length > 100) throw new Error('Gói không đúng định dạng.');
+          const entries = new Map();
+          let size = 0;
+          for (const item of format.files) {
+            if (!pathPattern.test(item?.path || '') || item.path.split('/').some(part => part.startsWith('.')) || entries.has(item.path) || typeof item.base64 !== 'string' || !/^[A-Za-z0-9+/=]*$/.test(item.base64)) {
+              throw new Error('Gói chứa đường dẫn hoặc dữ liệu không hợp lệ.');
+            }
+            const buffer = Buffer.from(item.base64,'base64');
+            size += buffer.length;
+            if (size > 4 * 1024 * 1024 || createHash('sha256').update(buffer).digest('hex') !== item.sha256) throw new Error('Gói quá lớn hoặc tệp không khớp mã kiểm tra.');
+            entries.set(item.path,buffer);
+          }
+          for (const path of ['package.json','package-lock.json','public/index.html','scripts/publish-pages.mjs']) {
+            if (!entries.has(path)) throw new Error('Gói thiếu tệp cần thiết.');
+          }
+          for (const [path,buffer] of entries) {
+            const output = resolve(process.cwd(),path);
+            await mkdir(dirname(output),{ recursive:true });
+            await writeFile(output,buffer);
+          }
+          console.log(`Đã giải gói ${entries.size} tệp dự án.`);
+          K43_BUNDLE
+          fi
+      - name: Cài trình đọc lịch và kiểm thử
+        run: npm ci --no-audit --no-fund && npm test
+      - name: Lấy lịch công khai mới và tạo trang
+        env:
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+          GITHUB_EVENT_SCHEDULE: ${{ github.event.schedule }}
+        run: npm run build:pages
+      - name: Đóng gói trang web
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: dist
+          retention-days: 1
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Xuất bản web và app
+        id: publish
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

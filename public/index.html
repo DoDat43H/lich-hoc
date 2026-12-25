@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fdfdf9">
+  <meta name="description" content="Xem thời khóa biểu theo ngày của khóa 43, Trường Trung cấp Nông Lâm Nghiệp Bình Dương. Chọn lớp một lần, mở lên thấy lịch hôm nay.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <!-- k43-publish-mode -->
+  <meta name="apple-mobile-web-app-title" content="Lịch học K43">
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preload" href="./assets/fonts/be-vietnam-pro-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/be-vietnam-pro-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./assets/fonts.css">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Lịch học Nông Lâm · Khóa 43</title>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2m-8 3h2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3a2.8 2.8 0 0 1 5.5 1c-.4 1.3-2.7 1.6-2.7 3.4m0 3.1h.01"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.3h3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-2.2-6-2.6-9-1v13c3-1.6 7-1.3 9 1 2-2.3 6-2.6 9-1V5c-3-1.6-7-1.2-9 1Zm0 0v13"/></symbol>
+    <symbol id="i-hat" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5-10-5Zm4 2v5c3 2.8 9 2.8 12 0v-5m4-2v6"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><path d="M3.5 20v-2a3.7 3.7 0 0 1 3.7-3.7h4.7a3.7 3.7 0 0 1 3.7 3.7v2m1.5-5.6a3.4 3.4 0 0 1 3.4 3.6v2m-5.2-15.4a3.4 3.4 0 0 1 0 6.8"/><circle cx="9.5" cy="8" r="3.4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-13.5-5.8L4 8m0 0h5M4 8V3m0 10a8 8 0 0 0 13.5 5.8L20 16m0 0h-5m5 0v5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5.3-7.5 10-7.5 10s-7.5-4.7-7.5-10a7.5 7.5 0 0 1 15 0Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.4" r="3.3"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/></symbol>
+    <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M3 20h18M3 16h18m-15 0a6 6 0 0 1 12 0M12 3v3M4.2 7.5l2 2m13.6-2-2 2"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2m0 15v2M2.5 12h2m15 0h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.6 15.1A8.5 8.5 0 0 1 9 3.5 8.5 8.5 0 1 0 20.6 15.1Z"/><path d="M17.5 4v4m-2-2h4"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-9 9m6 0v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 3l18 18m-5-5a5.7 5.7 0 0 0-7.9.2m.9-5a9.9 9.9 0 0 0-4 2.2m14 0a10 10 0 0 0-4-2.2M21.5 9A15 15 0 0 0 8 6m-5.5 3a15 15 0 0 1 2.8-1.8M12 20h.01"/></symbol>
+  </svg>
+  <a class="skip-link" href="#main-content">Bỏ qua đến thời khóa biểu</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="./" aria-label="Lịch học Nông Lâm, về trang chính">
+        <img class="brand-mark" src="./assets/logo.svg" width="44" height="44" alt="">
+        <span class="brand-text"><strong>Lịch học Nông Lâm</strong><small>Trung cấp Nông Lâm Nghiệp Bình Dương</small></span>
+      </a>
+      <nav class="top-nav" aria-label="Điều hướng chính">
+        <button id="nav-calendar" class="nav-item is-current" type="button" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Lịch học</span></button>
+        <button id="help-button" class="nav-item" type="button"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>Hướng dẫn</span></button>
+      </nav>
+      <button type="button" class="button install-button" id="install-top"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg><span>Cài ứng dụng</span></button>
+    </div>
+  </header>
+
+  <main id="main-content" class="shell dashboard">
+    <section class="hero" aria-labelledby="page-heading">
+      <div class="hero-image" aria-hidden="true"></div>
+      <div class="hero-grain" aria-hidden="true"></div>
+      <div class="hero-content">
+        <span class="hero-kicker"><svg class="icon" aria-hidden="true"><use href="#i-hat"/></svg> KHÓA 43 <span></span> LỊCH HỌC SINH VIÊN</span>
+        <h1 id="page-heading">Thời khóa biểu</h1>
+        <p class="hero-date"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><time id="today-title"></time></p>
+      </div>
+      <div class="hero-zone" aria-label="Múi giờ Việt Nam: UTC cộng 7">
+        <span class="zone-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+        <span><small>MÚI GIỜ VIỆT NAM</small><strong>UTC+7</strong></span>
+      </div>
+    </section>
+
+    <section class="bar surface" aria-label="Lớp của bạn và cập nhật lịch">
+      <div class="class-group">
+        <span class="square-icon class-icon"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg></span>
+        <div class="class-copy"><h2>Lớp của bạn</h2><p id="class-hint">Tự động lưu trên thiết bị này</p></div>
+        <div class="class-picker">
+          <button class="class-button" id="class-toggle" aria-expanded="false" aria-controls="class-menu" aria-label="Đổi lớp, hiện tại là 43H" type="button"><span id="class-value">43H</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+          <div class="class-popover" id="class-menu" hidden>
+            <strong>Chọn lớp khóa 43</strong><p>Lớp được lưu cho lần mở sau.</p>
+            <div id="class-options" class="class-options" aria-label="Danh sách lớp"></div>
+          </div>
+        </div>
+      </div>
+      <div class="sync-group">
+        <span class="sync-text" id="sync-status" data-state="loading" role="status"><span class="status-dot"></span><span><strong id="sync-title">Đang tải lịch học</strong><small id="sync-sub">Dữ liệu từ cổng trường</small></span></span>
+        <button class="icon-button refresh-button" id="refresh" type="button" aria-label="Cập nhật lịch" title="Cập nhật lịch ngay"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+      </div>
+    </section>
+
+    <div class="panels" id="schedule">
+      <section class="surface week-panel" aria-labelledby="week-heading">
+        <div class="week-head">
+          <div><h2 id="week-heading">Lịch trong tuần</h2><p id="week-range" class="week-range"></p></div>
+          <div class="week-nav">
+            <button class="icon-button week-button" type="button" id="prev-week" aria-label="Tuần trước" title="Tuần trước"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+            <button class="icon-button week-button" type="button" id="next-week" aria-label="Tuần sau" title="Tuần sau"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+          </div>
+        </div>
+        <div id="week-list" class="week-list" aria-label="Các ngày trong tuần"></div>
+      </section>
+
+      <section class="surface daily-panel" id="daily-panel" aria-labelledby="day-heading" data-today="true">
+        <header class="daily-head">
+          <span class="square-icon daily-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+          <div class="daily-copy"><h2 id="day-heading">Lịch hôm nay</h2><p id="day-caption"></p></div>
+          <div id="day-actions" class="day-actions"><span class="today-badge"><i></i> HÔM NAY</span></div>
+        </header>
+        <div id="day-content" class="day-content" aria-live="polite" aria-busy="true"></div>
+      </section>
+    </div>
+
+    <aside class="hours surface" aria-label="Khung giờ học của trường">
+      <div class="hours-title"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><strong>Khung giờ học</strong></div>
+      <div class="hours-list">
+        <span class="hour-block morning"><svg class="icon" aria-hidden="true"><use href="#i-sunrise"/></svg><b>Sáng</b><span>07:00 – 11:00</span></span>
+        <span class="hour-block afternoon"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><b>Chiều</b><span>13:00 – 17:00</span></span>
+        <span class="hour-block evening"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><b>Tối</b><span>17:30 – 21:30</span></span>
+      </div>
+    </aside>
+
+    <footer class="footer">
+      <span><svg class="icon" aria-hidden="true"><use href="#i-hat"/></svg> Trường Trung cấp Nông Lâm Nghiệp Bình Dương</span>
+      <a href="https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4" target="_blank" rel="noopener noreferrer">Xem trên cổng trường <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+    </footer>
+    <p class="source-disclaimer">Công cụ tra cứu độc lập, không phải website chính thức của trường.</p>
+    <noscript><p class="surface noscript">Bạn cần bật JavaScript để xem lịch theo ngày. Bạn cũng có thể xem lịch trực tiếp trên cổng trường ở liên kết trên.</p></noscript>
+  </main>
+
+  <dialog class="modal" id="help-dialog" aria-labelledby="help-title">
+    <div class="modal-head"><span class="square-icon"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></span><button type="button" class="icon-button close-modal" data-close aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <h2 id="help-title">Cách xem lịch học</h2>
+    <p>Đây là lịch dành riêng cho các lớp khóa 43.</p>
+    <ol class="modal-steps">
+      <li><strong>Chọn lớp một lần.</strong> Ứng dụng ghi nhớ lớp ngay trên thiết bị, không cần tài khoản.</li>
+      <li><strong>Xem lịch hôm nay.</strong> Ngày hiện tại được tô xanh theo múi giờ Việt Nam. Chọn một ngày hoặc dùng hai mũi tên để xem các tuần khác.</li>
+      <li><strong>Cập nhật từ cổng trường.</strong> <span id="sync-help">Máy chủ đọc lại lịch khóa 43 lúc 00:05 hằng ngày theo giờ Việt Nam, kể cả khi bạn đóng trang, và kiểm tra thêm trong ngày. Bấm nút làm mới để kiểm tra ngay. Nếu chưa thể cập nhật, bạn vẫn xem được bản lịch đã lưu.</span></li>
+    </ol>
+    <a class="button modal-link" href="https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4" target="_blank" rel="noopener noreferrer">Mở thời khóa biểu gốc <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+  </dialog>
+  <dialog class="modal" id="install-dialog" aria-labelledby="install-title">
+    <div class="modal-head"><span class="square-icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><button type="button" class="icon-button close-modal" data-close aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+    <h2 id="install-title">Cài ứng dụng Lịch học</h2>
+    <p>Thêm Lịch học K43 vào màn hình chính để mở nhanh như một ứng dụng.</p>
+    <p id="installed-message" class="installed-info" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Bạn đang dùng bản ứng dụng.</p>
+    <div id="install-instructions">
+      <div class="platform"><b>iPhone / iPad</b><span>Mở trang bằng Safari, chạm <strong>Chia sẻ</strong> → <strong>Thêm vào MH chính</strong>.</span></div>
+      <div class="platform"><b>Android / máy tính</b><span>Trong Chrome hoặc Edge, mở menu trình duyệt rồi chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong>.</span></div>
+    </div>
+    <button type="button" class="button modal-link" id="native-install" hidden><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Cài ngay</button>
+    <a id="open-install" class="button modal-link" href="./" target="_blank" rel="noopener noreferrer" hidden>Mở trong tab mới <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span></span></div>
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
