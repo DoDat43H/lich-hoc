@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fdfdf9">
-  <meta name="description" content="Xem thời khóa biểu theo ngày của khóa 43, Trường Trung cấp Nông Lâm Nghiệp Bình Dương. Chọn lớp một lần, mở lên thấy lịch hôm nay.">
+  <meta name="description" content="Xem lịch Khóa 43 Nông Lâm và Khối 10 VietSchool trên cùng một trang. Chọn hai lớp một lần, mở lên thấy lịch hôm nay.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <!-- k43-publish-mode -->
-  <meta name="apple-mobile-web-app-title" content="Lịch học K43">
+  <meta name="apple-mobile-web-app-title" content="Lịch học">
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -15,7 +15,7 @@
   <link rel="preload" href="./assets/fonts/be-vietnam-pro-700-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/fonts.css">
   <link rel="stylesheet" href="./styles.css">
-  <title>Lịch học Nông Lâm · Khóa 43</title>
+  <title>Lịch học · Khóa 43 và Khối 10</title>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
@@ -48,7 +48,7 @@
     <div class="shell topbar-inner">
       <a class="brand" href="./" aria-label="Lịch học Nông Lâm, về trang chính">
         <img class="brand-mark" src="./assets/logo.svg" width="44" height="44" alt="">
-        <span class="brand-text"><strong>Lịch học Nông Lâm</strong><small>Trung cấp Nông Lâm Nghiệp Bình Dương</small></span>
+        <span class="brand-text"><strong>Lịch học Nông Lâm</strong><small>Khóa 43 &amp; Khối 10</small></span>
       </a>
       <nav class="top-nav" aria-label="Điều hướng chính">
         <button id="nav-calendar" class="nav-item is-current" type="button" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><span>Lịch học</span></button>
@@ -63,7 +63,7 @@
       <div class="hero-image" aria-hidden="true"></div>
       <div class="hero-grain" aria-hidden="true"></div>
       <div class="hero-content">
-        <span class="hero-kicker"><svg class="icon" aria-hidden="true"><use href="#i-hat"/></svg> KHÓA 43 <span></span> LỊCH HỌC SINH VIÊN</span>
+        <span class="hero-kicker"><svg class="icon" aria-hidden="true"><use href="#i-hat"/></svg> KHÓA 43 <span></span> KHỐI 10</span>
         <h1 id="page-heading">Thời khóa biểu</h1>
         <p class="hero-date"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg><time id="today-title"></time></p>
       </div>
@@ -74,14 +74,28 @@
     </section>
 
     <section class="bar surface" aria-label="Lớp của bạn và cập nhật lịch">
-      <div class="class-group">
-        <span class="square-icon class-icon"><svg class="icon" aria-hidden="true"><use href="#i-people"/></svg></span>
-        <div class="class-copy"><h2>Lớp của bạn</h2><p id="class-hint">Tự động lưu trên thiết bị này</p></div>
-        <div class="class-picker">
-          <button class="class-button" id="class-toggle" aria-expanded="false" aria-controls="class-menu" aria-label="Đổi lớp, hiện tại là 43H" type="button"><span id="class-value">43H</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
-          <div class="class-popover" id="class-menu" hidden>
-            <strong>Chọn lớp khóa 43</strong><p>Lớp được lưu cho lần mở sau.</p>
-            <div id="class-options" class="class-options" aria-label="Danh sách lớp"></div>
+      <div class="pickers">
+        <div class="class-group" data-source="k43">
+          <span class="square-icon class-icon"><svg class="icon" aria-hidden="true"><use href="#i-hat"/></svg></span>
+          <div class="class-copy"><h2>Khóa 43</h2><p id="class-hint">Nông Lâm</p></div>
+          <div class="class-picker" id="k43-picker">
+            <button class="class-button" id="class-toggle" aria-expanded="false" aria-controls="class-menu" aria-label="Chọn lớp Khóa 43" type="button"><span id="class-value">Chọn lớp</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="class-popover" id="class-menu" hidden>
+              <strong>Chọn lớp Khóa 43</strong><p>Lớp được lưu cho lần mở sau.</p>
+              <div id="class-options" class="class-options" aria-label="Danh sách lớp Khóa 43"></div>
+            </div>
+          </div>
+        </div>
+        <div class="class-group" data-source="grade10">
+          <span class="square-icon class-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
+          <div class="class-copy"><h2>Khối 10</h2><p id="grade10-hint">VietSchool</p></div>
+          <div class="class-picker" id="grade10-picker">
+            <button class="class-button" id="grade10-toggle" aria-expanded="false" aria-controls="grade10-menu" aria-label="Chọn lớp Khối 10" type="button"><span id="grade10-value">Chọn lớp</span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+            <div class="class-popover" id="grade10-menu" hidden>
+              <strong>Chọn lớp Khối 10</strong><p id="grade10-list-note">Chỉ lấy các lớp 10A10–10A14 từ VietSchool.</p>
+              <div id="grade10-options" class="class-options" aria-label="Danh sách lớp Khối 10"></div>
+              <button type="button" class="class-clear" id="grade10-clear" hidden>Chỉ xem Khóa 43</button>
+            </div>
           </div>
         </div>
       </div>
@@ -90,6 +104,8 @@
         <button class="icon-button refresh-button" id="refresh" type="button" aria-label="Cập nhật lịch" title="Cập nhật lịch ngay"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></button>
       </div>
     </section>
+
+    <p class="combined-hint" id="combined-hint"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>Chọn một lớp Khóa 43 và một lớp Khối 10 để xem lịch chung.</span></p>
 
     <div class="panels" id="schedule">
       <section class="surface week-panel" aria-labelledby="week-heading">
@@ -113,8 +129,8 @@
       </section>
     </div>
 
-    <aside class="hours surface" aria-label="Khung giờ học của trường">
-      <div class="hours-title"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><strong>Khung giờ học</strong></div>
+    <aside class="hours surface" aria-label="Khung giờ học của Khóa 43">
+      <div class="hours-title"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><strong>Khung giờ Khóa 43</strong></div>
       <div class="hours-list">
         <span class="hour-block morning"><svg class="icon" aria-hidden="true"><use href="#i-sunrise"/></svg><b>Sáng</b><span>07:00 – 11:00</span></span>
         <span class="hour-block afternoon"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><b>Chiều</b><span>13:00 – 17:00</span></span>
@@ -124,27 +140,30 @@
 
     <footer class="footer">
       <span><svg class="icon" aria-hidden="true"><use href="#i-hat"/></svg> Trường Trung cấp Nông Lâm Nghiệp Bình Dương</span>
-      <a href="https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4" target="_blank" rel="noopener noreferrer">Xem trên cổng trường <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+      <div class="source-links" aria-label="Nguồn thời khóa biểu">
+        <a href="https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4" target="_blank" rel="noopener noreferrer">Nguồn Khóa 43 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+        <a href="https://vietschool.vn/thoikhoabieu/tracuuthoikhoabieu/001063d7-0000-0000-0000-000000000000/2" target="_blank" rel="noopener noreferrer">Nguồn Khối 10 <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
+      </div>
     </footer>
-    <p class="source-disclaimer">Công cụ tra cứu độc lập, không phải website chính thức của trường.</p>
-    <noscript><p class="surface noscript">Bạn cần bật JavaScript để xem lịch theo ngày. Bạn cũng có thể xem lịch trực tiếp trên cổng trường ở liên kết trên.</p></noscript>
+    <p class="source-disclaimer">Công cụ tra cứu độc lập, không phải website chính thức của trường hay VietSchool.</p>
+    <noscript><p class="surface noscript">Bạn cần bật JavaScript để xem lịch theo ngày. Bạn cũng có thể xem lịch tại các nguồn gốc ở trên.</p></noscript>
   </main>
 
   <dialog class="modal" id="help-dialog" aria-labelledby="help-title">
     <div class="modal-head"><span class="square-icon"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></span><button type="button" class="icon-button close-modal" data-close aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <h2 id="help-title">Cách xem lịch học</h2>
-    <p>Đây là lịch dành riêng cho các lớp khóa 43.</p>
+    <p>Xem lịch của hai lớp theo cùng một ngày, không cần tài khoản.</p>
     <ol class="modal-steps">
-      <li><strong>Chọn lớp một lần.</strong> Ứng dụng ghi nhớ lớp ngay trên thiết bị, không cần tài khoản.</li>
+      <li><strong>Chọn cả hai lớp.</strong> Chọn một lớp Khóa 43 và một lớp trong 10A10–10A14. Ứng dụng ghi nhớ cả hai trên thiết bị này.</li>
       <li><strong>Xem lịch hôm nay.</strong> Ngày hiện tại được tô xanh theo múi giờ Việt Nam. Chọn một ngày hoặc dùng hai mũi tên để xem các tuần khác.</li>
-      <li><strong>Cập nhật từ cổng trường.</strong> <span id="sync-help">Máy chủ đọc lại lịch khóa 43 lúc 00:05 hằng ngày theo giờ Việt Nam, kể cả khi bạn đóng trang, và kiểm tra thêm trong ngày. Bấm nút làm mới để kiểm tra ngay. Nếu chưa thể cập nhật, bạn vẫn xem được bản lịch đã lưu.</span></li>
+      <li><strong>Cập nhật từ hai nguồn.</strong> <span id="sync-help">Máy chủ tự kiểm tra lại cả hai nguồn hằng ngày theo giờ Việt Nam. Bấm nút làm mới để kiểm tra ngay. Nếu một nguồn lỗi, app ghi rõ khi hiển thị bản lưu.</span></li>
+      <li><strong>Cách đọc lịch Khối 10.</strong> VietSchool công bố lịch tuần kèm ngày áp dụng, không ghi giờ bắt đầu từng tiết. Kiểm tra thông báo nghỉ hoặc đổi lịch của trường nếu có.</li>
     </ol>
-    <a class="button modal-link" href="https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4" target="_blank" rel="noopener noreferrer">Mở thời khóa biểu gốc <svg class="icon" aria-hidden="true"><use href="#i-external"/></svg></a>
   </dialog>
   <dialog class="modal" id="install-dialog" aria-labelledby="install-title">
     <div class="modal-head"><span class="square-icon"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg></span><button type="button" class="icon-button close-modal" data-close aria-label="Đóng"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <h2 id="install-title">Cài ứng dụng Lịch học</h2>
-    <p>Thêm Lịch học K43 vào màn hình chính để mở nhanh như một ứng dụng.</p>
+    <p>Thêm Lịch học vào màn hình chính để mở nhanh như một ứng dụng.</p>
     <p id="installed-message" class="installed-info" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Bạn đang dùng bản ứng dụng.</p>
     <div id="install-instructions">
       <div class="platform"><b>iPhone / iPad</b><span>Mở trang bằng Safari, chạm <strong>Chia sẻ</strong> → <strong>Thêm vào MH chính</strong>.</span></div>

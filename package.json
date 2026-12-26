@@ -2,7 +2,7 @@
   "name": "lich-hoc-nong-lam",
   "version": "1.0.0",
   "private": true,
-  "description": "Thời khóa biểu khóa 43 của Trường Trung cấp Nông Lâm Nghiệp Bình Dương",
+  "description": "Thời khóa biểu Khóa 43 Nông Lâm và Khối 10 VietSchool",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
@@ -14,7 +14,9 @@
     "node": ">=20.18"
   },
   "dependencies": {
+    "acorn": "8.19.2",
     "cheerio": "^1.2.0",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "lz-string": "1.5.0"
   }
 }

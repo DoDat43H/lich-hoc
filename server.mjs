@@ -5,9 +5,12 @@ import { fileURLToPath } from 'node:url';
 import { PORTAL, TIME_ZONE, CLASS_IDS, todayVN, monday, daysBetween, validDate } from './public/calendar.mjs';
 import { registerAnchor, retrieveWeek } from './lib/portal.mjs';
 import { createScheduleSync, startBackgroundSync, dailySyncWindow, DAILY_SYNC_TIME } from './lib/sync.mjs';
+import { emptyGrade10, grade10Codes, readGrade10 } from './public/grade10.mjs';
+import { createGrade10Sync } from './lib/vietschool-sync.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const cachePath = process.env.SCHEDULE_CACHE_PATH || join(root, 'data', 'schedule-cache.json');
+const gradePath = process.env.GRADE10_CACHE_PATH || join(dirname(cachePath),'grade10-cache.json');
 const web = join(root, 'public');
 const app = express();
 app.disable('x-powered-by');
@@ -48,6 +51,24 @@ const { statusOf, update, refreshInBackground } = createScheduleSync({
   onError(start,error) { console.warn(`[Lịch ${start}] ${error.message || 'Cổng trường tạm thời không phản hồi'}`); }
 });
 
+let initialGrade = emptyGrade10();
+for (const path of [join(web,'data','initial-grade10.json'),gradePath]) {
+  try {
+    const value = readGrade10(JSON.parse(await readFile(path,'utf8')));
+    if ((value.attemptedAt || '') >= (initialGrade.attemptedAt || '')) initialGrade = value;
+  } catch (error) {
+    if (error.code !== 'ENOENT') console.warn('[Khối 10] Bản lịch lưu không hợp lệ.');
+  }
+}
+let gradeSave = Promise.resolve();
+const gradeSync = createGrade10Sync({ initial:initialGrade, persist(value) {
+  gradeSave = gradeSave.then(async () => {
+    await mkdir(dirname(gradePath),{ recursive:true });
+    await writeFile(`${gradePath}.tmp`,JSON.stringify(value));
+    await rename(`${gradePath}.tmp`,gradePath);
+  }).catch(() => console.warn('[Khối 10] Không thể ghi dữ liệu lịch đã lưu.'));
+} });
+
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff');
   res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -65,7 +86,11 @@ app.get('/api/schedule', async (req, res) => {
   const result = await update(start, { force: req.query.refresh === '1' });
   return res.json({ ...result, today, timezone: TIME_ZONE, source: PORTAL });
 });
-app.get('/api/classes', (_req, res) => res.json({ cohort: 'K43', classes: CLASS_IDS, timezone: TIME_ZONE }));
+app.get('/api/grade10', async (req,res) => {
+  res.set('Cache-Control','no-store');
+  return res.json(req.query.check === '0' ? gradeSync.statusOf() : await gradeSync.update({ force:req.query.refresh === '1' }));
+});
+app.get('/api/classes', (_req, res) => res.json({ cohort:'K43', classes:CLASS_IDS, grade10:grade10Codes(gradeSync.statusOf(),todayVN()), timezone:TIME_ZONE }));
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   const window = dailySyncWindow();
@@ -74,7 +99,7 @@ app.get('/api/health', (_req, res) => {
     nextDailyRun: backgroundEnabled ? new Date(window.nextRun).toISOString() : null,
     currentWeekVerifiedAt: cache.get(window.current)?.updatedAt ?? null,
     nextWeekVerifiedAt: cache.get(window.upcoming)?.updatedAt ?? null
-  } });
+  }, grade10: { lastCatalogVerifiedAt:gradeSync.statusOf().catalogAt, state:gradeSync.statusOf().catalogState } });
 });
 app.use(express.static(web, { etag: true, setHeaders(res, filePath) {
   if (filePath.endsWith('.mjs') || filePath.endsWith('sw.js') || filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
@@ -83,9 +108,9 @@ app.use(express.static(web, { etag: true, setHeaders(res, filePath) {
 app.use((_req, res) => res.status(404).send('Trang này không tồn tại.'));
 const port = Number(process.env.PORT || 3000);
 app.listen(port, '0.0.0.0', () => {
-  console.log(`Lịch học Nông Lâm · Khóa 43 — 0.0.0.0:${port}`);
+  console.log(`Lịch học · Khóa 43 và Khối 10 — 0.0.0.0:${port}`);
   if (backgroundEnabled) {
-    startBackgroundSync(refreshInBackground, { onError: error => console.warn(`[Đồng bộ nền] ${error.message}`) });
-    console.log(`Máy chủ tự đọc cổng trường lúc ${DAILY_SYNC_TIME} mỗi ngày (${TIME_ZONE}) và kiểm tra lại trong ngày.`);
+    startBackgroundSync(() => Promise.all([refreshInBackground(),gradeSync.update()]), { onError: error => console.warn(`[Đồng bộ nền] ${error.message}`) });
+    console.log(`Máy chủ tự đọc cả hai nguồn lúc ${DAILY_SYNC_TIME} mỗi ngày (${TIME_ZONE}) và kiểm tra lại trong ngày.`);
   }
 });

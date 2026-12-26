@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Lịch học Nông Lâm · Khóa 43",
-  "short_name": "Lịch học K43",
-  "description": "Lịch học theo ngày của khóa 43, Trường Trung cấp Nông Lâm Nghiệp Bình Dương.",
+  "name": "Lịch học · Khóa 43 và Khối 10",
+  "short_name": "Lịch học",
+  "description": "Lịch theo ngày của Khóa 43 Nông Lâm và Khối 10 VietSchool trên cùng một trang.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

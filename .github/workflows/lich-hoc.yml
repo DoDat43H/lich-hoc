@@ -1,4 +1,4 @@
-name: Lịch K43 — xuất bản và cập nhật
+name: Lịch Khóa 43 và Khối 10 — xuất bản và cập nhật
 on:
   workflow_dispatch:
   schedule:
@@ -73,7 +73,7 @@ jobs:
           fi
       - name: Cài trình đọc lịch và kiểm thử
         run: npm ci --no-audit --no-fund && npm test
-      - name: Lấy lịch công khai mới và tạo trang
+      - name: Lấy lịch K43 và Khối 10, tạo trang
         env:
           PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
           GITHUB_EVENT_SCHEDULE: ${{ github.event.schedule }}

@@ -1,10 +1,8 @@
 import { CLASS_IDS, DAY_NAMES, DAY_SHORT, SHIFTS, PORTAL, todayVN, clockVN, daysBetween, dayIndex, addDays, monday, weekDates, shortDate, fullDate, periodLabel, validDate } from './calendar.mjs';
 import { readPublication, publishedState } from './published.mjs';
+import { grade10Code, grade10Codes, grade10Day, readGrade10 } from './grade10.mjs';
 
 const $ = id => document.getElementById(id);
-const classToggle = $('class-toggle');
-const classMenu = $('class-menu');
-const classOptions = $('class-options');
 const dayContent = $('day-content');
 const weekList = $('week-list');
 const refresh = $('refresh');
@@ -16,6 +14,8 @@ let publicationRequest;
 let lastPublishedFetch = 0;
 const pickKey = 'nonglam-k43:lop';
 const savedKey = 'nonglam-k43:weeks-v1';
+const gradePickKey = 'nonglam-k43:lop-khoi-10';
+const gradeCacheKey = 'nonglam-k43:grade10-v1';
 const classIds = new Set(CLASS_IDS);
 const weeks = new Map();
 const syncStates = new Map();
@@ -24,6 +24,20 @@ let bootstrapFinished = false;
 let pin = get(pickKey);
 if (!classIds.has(pin)) pin = null;
 let classId = pin || '43H';
+let chosenK43 = !!pin;
+let gradePin = get(gradePickKey);
+if (!grade10Code(gradePin)) gradePin = null;
+let gradeId = gradePin;
+let grade;
+let gradeSavedAt;
+let gradeFailed = false;
+let gradeRequest;
+let gradeFetchedAt = 0;
+try {
+  const saved = get(gradeCacheKey);
+  if (saved) { grade = readGrade10(JSON.parse(saved)); gradeSavedAt = grade.attemptedAt; }
+} catch { /* stale or unavailable storage */ }
+const combined = () => chosenK43 && !!gradeId;
 let today = todayVN();
 let active = today;
 let toastTimer;
@@ -53,6 +67,11 @@ function saveWeeks() {
   const list = [...weeks.values()].sort((a,b) => Math.abs(daysBetween(today,a.start)) - Math.abs(daysBetween(today,b.start))).slice(0,26);
   put(savedKey, JSON.stringify(list));
 }
+function rememberGrade(next, save = true) {
+  if (!next || (grade && (grade.attemptedAt || '') > (next.attemptedAt || ''))) return;
+  grade = next;
+  if (save && gradeSavedAt !== next.attemptedAt && put(gradeCacheKey,JSON.stringify(next))) gradeSavedAt = next.attemptedAt;
+}
 const entriesFor = (week, date = null) => {
   const list = Array.isArray(week?.classes[classId]) ? week.classes[classId] : noEvents;
   return date ? list.filter(item => item.date === date) : list;
@@ -61,27 +80,52 @@ const isOffline = () => navigator.onLine === false;
 const getWeek = () => weeks.get(monday(active));
 const needsDailyCheck = week => !!week && week.end >= today && todayVN(new Date(week.updatedAt)) < today;
 const syncStamp = iso => iso ? `${clockVN(iso)} · ${shortDate(todayVN(new Date(iso)))}` : '';
+function gradeFor(date) {
+  const result = grade10Day(grade,gradeId,date,today,{ offline:isOffline() || gradeFailed });
+  if (result.state === 'pending' && bootstrapFinished && !gradeRequest && fetching.size === 0) result.state = 'unavailable';
+  return result;
+}
+const k43Picker = { root:$('k43-picker'), toggle:$('class-toggle'), menu:$('class-menu'), options:$('class-options'),
+  codes:() => CLASS_IDS, picked:() => chosenK43 ? classId : null };
+const gradePicker = { root:$('grade10-picker'), toggle:$('grade10-toggle'), menu:$('grade10-menu'), options:$('grade10-options'),
+  codes:() => grade10Codes(grade,today), picked:() => gradeId };
 
 function render() {
   $('today-title').dateTime = today;
   $('today-title').textContent = fullDate(today);
-  $('class-value').textContent = classId;
-  $('class-toggle').setAttribute('aria-label', `Đổi lớp, hiện tại là ${classId}`);
-  $('class-hint').textContent = pin ? 'Đã lưu trên thiết bị này' : 'Tự động lưu trên thiết bị này';
-  if (!classMenu.hidden) renderClasses();
+  $('class-value').textContent = chosenK43 ? classId : 'Chọn lớp';
+  k43Picker.toggle.setAttribute('aria-label', chosenK43 ? `Đổi lớp Khóa 43, hiện tại là ${classId}` : 'Chọn lớp Khóa 43');
+  $('class-hint').textContent = pin ? 'Đã lưu' : 'Nông Lâm';
+  $('grade10-value').textContent = gradeId || 'Chọn lớp';
+  gradePicker.toggle.setAttribute('aria-label', gradeId ? `Đổi lớp Khối 10, hiện tại là ${gradeId}` : 'Chọn lớp Khối 10');
+  $('grade10-hint').textContent = gradePin ? 'Đã lưu' : 'VietSchool';
+  $('grade10-clear').hidden = !gradeId;
+  const hint = $('combined-hint');
+  hint.hidden = combined();
+  hint.querySelector('span').textContent = gradeId && !chosenK43 ? `Đã chọn ${gradeId}. Chọn thêm lớp Khóa 43 để xem lịch chung.`
+    : chosenK43 ? 'Chọn thêm lớp Khối 10 để xem lịch chung.' : 'Chọn một lớp Khóa 43 và một lớp Khối 10 để xem lịch chung.';
+  for (const picker of [k43Picker,gradePicker]) if (!picker.menu.hidden) renderClasses(picker);
   const week = getWeek();
   renderSync(week);
   renderWeek(week);
   renderDay(week);
 }
-function renderClasses() {
+function renderClasses(picker) {
   const focused = document.activeElement?.dataset.classId;
-  classOptions.innerHTML = [...classIds].map(code => `<button type="button" class="class-option${code === classId ? ' is-picked' : ''}" data-class-id="${esc(code)}" aria-pressed="${code === classId}">${esc(code)}</button>`).join('');
-  if (focused) [...classOptions.children].find(button => button.dataset.classId === focused)?.focus({ preventScroll: true });
+  const codes = picker.codes();
+  const picked = picker.picked();
+  if (picker === gradePicker) {
+    $('grade10-list-note').textContent = codes.length ? 'Chỉ lấy các lớp 10A10–10A14 từ VietSchool.' : gradeFor(today).state === 'pending'
+      ? 'Đang tải danh sách lớp VietSchool…' : 'Chưa có danh sách lớp 10A10–10A14. Hãy thử làm mới.';
+  }
+  const html = codes.map(code => `<button type="button" class="class-option${code === picked ? ' is-picked' : ''}" data-class-id="${esc(code)}" aria-pressed="${code === picked}">${esc(code)}</button>`).join('');
+  // Do not reset focus or the scroll position during a background refresh with the same roster.
+  if (picker.html !== html) { picker.options.innerHTML = html; picker.html = html; }
+  if (focused) [...picker.options.children].find(button => button.dataset.classId === focused)?.focus({ preventScroll:true });
 }
 function renderSync(week) {
   const key = monday(active);
-  const busy = fetching.has(key);
+  const busy = fetching.has(key) || (combined() && !!gradeRequest);
   const comeBack = syncStates.get(key)?.state;
   const checked = syncStamp(week?.updatedAt);
   const old = needsDailyCheck(week);
@@ -100,6 +144,12 @@ function renderSync(week) {
   } else {
     kind = 'error'; title = 'Chưa đồng bộ'; sub = 'Không lấy được lịch từ cổng trường';
   }
+  if (combined() && !isOffline()) {
+    const other = gradeFor(active).state;
+    if (busy) { kind = 'loading'; title = 'Đang kiểm tra lịch'; sub = 'Khóa 43 và Khối 10'; }
+    else if (kind === 'fresh' && other === 'fresh') { title = 'Đã kiểm tra hai nguồn'; sub = 'Xem tình trạng trong lịch ngày'; }
+    else { kind = 'cached'; title = 'Lịch từ hai nguồn'; sub = 'Xem tình trạng từng lớp bên dưới'; }
+  }
   dot.dataset.state = kind;
   $('sync-title').textContent = title;
   $('sync-sub').textContent = sub;
@@ -111,18 +161,20 @@ function renderWeek(week) {
   const first = monday(active);
   const last = addDays(first, 6);
   const stamps = `${shortDate(first)} – ${shortDate(last)}`;
-  $('week-range').textContent = week?.number ? `Tuần ${week.number} · ${stamps}` : stamps;
+  $('week-range').textContent = week?.number ? `Tuần ${week.number}${combined() ? ' K43' : ''} · ${stamps}` : stamps;
   $('week-range').title = week ? `Học kỳ ${week.semester} · Năm học ${week.year}–${week.year + 1}` : '';
   $('prev-week').disabled = daysBetween(addDays(first,-7),today) > MAX_NAV_DAYS;
   $('next-week').disabled = daysBetween(today,addDays(first,7)) > MAX_NAV_DAYS;
   const focusDate = document.activeElement?.dataset.date;
   weekList.innerHTML = weekDates(active).map((date, i) => {
-    const count = entriesFor(week,date).filter(item => item.kind !== 'off').length;
+    const k43 = entriesFor(week,date).filter(item => item.kind !== 'off').length;
+    const gradeCount = combined() ? (gradeFor(date).lessons || noEvents).filter(item => item.kind !== 'off').length : 0;
+    const count = k43 + gradeCount;
     const now = date === today;
     const selected = date === active;
     const flag = now ? `<span class="day-meta is-current">Hôm nay</span>` : `<span class="day-meta${count ? ' has-lessons' : ''}">${count ? `${count} mục` : '—'}</span>`;
     const description = `${fullDate(date)}${now ? ', hôm nay' : ''}${count ? `, ${count} mục trong lịch` : ''}`;
-    return `<button type="button" class="day-button${now ? ' is-today' : ''}${selected ? ' is-selected' : ''}${count ? ' has-lessons' : ''}" data-date="${date}" aria-pressed="${selected}"${now ? ' aria-current="date"' : ''} aria-label="${esc(description)}"><span class="day-short">${DAY_SHORT[i]}</span><span class="day-name">${DAY_NAMES[i]}</span><span class="day-date">${shortDate(date)}</span>${flag}<i class="mobile-dots" aria-hidden="true"></i></button>`;
+    return `<button type="button" class="day-button${now ? ' is-today' : ''}${selected ? ' is-selected' : ''}${count ? ' has-lessons' : ''}" data-date="${date}" aria-pressed="${selected}"${now ? ' aria-current="date"' : ''} aria-label="${esc(description)}"><span class="day-short">${DAY_SHORT[i]}</span><span class="day-name">${DAY_NAMES[i]}</span><span class="day-date">${shortDate(date)}</span>${flag}<span class="mobile-dots" aria-hidden="true"><i class="k43-dot"${!k43 ? ' hidden' : ''}></i><i class="grade-dot"${!gradeCount ? ' hidden' : ''}></i></span></button>`;
   }).join('');
   if (focusDate && weekList.querySelector(`[data-date="${CSS.escape(focusDate)}"]`)) weekList.querySelector(`[data-date="${CSS.escape(focusDate)}"]`).focus({ preventScroll: true });
 }
@@ -138,15 +190,53 @@ function upcoming() {
   for (let offset = 1; offset <= 21; offset++) {
     const date = addDays(active,offset);
     const week = weeks.get(monday(date));
-    if (!week) return null;
-    const onDate = entriesFor(week,date).filter(item => item.kind !== 'off');
-    if (onDate.length) return onDate.find(item => item.kind !== 'activity') || onDate[0];
+    const extra = combined() ? gradeFor(date).lessons : null;
+    if (!week && !extra) return null;
+    const onDate = [...entriesFor(week,date),...(extra || noEvents)].filter(item => item.kind !== 'off');
+    if (onDate.length) return { ...(onDate.find(item => item.kind !== 'activity') || onDate[0]), date };
   }
   return null;
 }
 function nextLessonLink(item) {
   if (!item) return '';
-  return `<button type="button" class="upcoming" data-action="upcoming" data-target-date="${esc(item.date)}"><span class="square-icon">${icon('book')}</span><span><small>Ngày học kế tiếp · ${DAY_NAMES[dayIndex(item.date)]}, ${shortDate(item.date)}</small><strong>${esc(item.title)}</strong></span>${icon('arrow-right')}</button>`;
+  return `<button type="button" class="upcoming" data-action="upcoming" data-target-date="${esc(item.date)}"><span class="square-icon">${icon('book')}</span><span><small>${combined() ? 'Lịch sắp tới đã có' : 'Ngày học kế tiếp'} · ${DAY_NAMES[dayIndex(item.date)]}, ${shortDate(item.date)}</small><strong>${esc(item.title)}</strong></span>${icon('arrow-right')}</button>`;
+}
+const allShifts = { ...SHIFTS, other:{ name:'Trong ngày', time:'', icon:'calendar' } };
+function renderLessons(k43, grade10, isToday) {
+  const withBoth = grade10 !== null;
+  const groups = Object.entries(allShifts).map(([key, shift]) => {
+    const lessons = k43.filter(item => (item.shift || 'other') === key);
+    const others = withBoth ? grade10.filter(item => item.shift === key) : noEvents;
+    if (!lessons.length && !others.length) return '';
+    return `<section class="shift"><div class="shift-head ${key}">${icon(shift.icon)}<h3>${shift.name}</h3>${!withBoth && shift.time ? `<small title="Khung giờ chung của Khóa 43">${shift.time}</small>` : ''}</div><div class="lesson-list">${lessons.map(lesson => lessonCard(lesson,isToday,'k43',withBoth)).join('')}${others.map(lesson => lessonCard(lesson,isToday,'grade10',true)).join('')}</div></section>`;
+  }).join('');
+  return groups ? `<div class="lesson-groups">${groups}</div>` : '';
+}
+function sourceTile(source, code, state, message, line) {
+  return `<div class="source-tile" data-source="${source}" data-status="${state}"><div class="source-title"><span class="source-badge">${source === 'k43' ? 'Khóa 43' : 'Khối 10'}</span><strong>${esc(code)}</strong></div><p>${esc(message)}</p>${line ? `<small>${esc(line)}</small>` : ''}</div>`;
+}
+function renderCombined(week, busy, dateIsToday) {
+  const state = syncStates.get(monday(active))?.state;
+  const k43 = entriesFor(week,active);
+  const g10 = gradeFor(active);
+  const extra = g10.lessons || noEvents;
+  const cached = !!week && (isOffline() || needsDailyCheck(week) || state === 'cached');
+  const published = week?.published.includes(classId);
+  const k43State = week ? (cached ? 'cached' : published ? 'fresh' : 'not-published') : busy ? 'pending' : (state || 'unavailable');
+  const k43Info = !week ? (busy ? 'Đang tải lịch' : state === 'not-published' ? 'Chưa có lịch cho tuần này' : 'Chưa lấy được lịch tuần này')
+    : !published ? 'Chưa có lịch lớp trong tuần này' : k43.length ? (cached ? 'Đang xem bản lưu' : 'Đã kiểm tra lịch') : 'Không có tiết trong lịch ngày này';
+  const gradeInfo = g10.lessons ? (extra.length ? (g10.state === 'cached' ? 'Đang xem bản lưu' : 'Đã kiểm tra lịch') : 'Không có tiết trong lịch ngày này')
+    : g10.state === 'pending' ? 'Đang tải từ VietSchool' : g10.reason === 'date' ? 'Chưa xác nhận được lịch cho ngày này'
+    : g10.reason === 'class' && g10.state === 'not-published' ? 'Lớp không có trong TKB này' : 'Chưa lấy được lịch lớp';
+  const k43Line = week ? `${cached ? 'Bản lưu' : 'Lần kiểm tra'}: ${syncStamp(week.updatedAt)}` : '';
+  const gradeLine = g10.edition ? `${g10.edition.label} · Từ ${shortDate(g10.edition.from)}/${g10.edition.from.slice(0,4)}${g10.updatedAt ? ` · ${g10.state === 'cached' ? 'Bản lưu' : 'Kiểm tra'} ${syncStamp(g10.updatedAt)}` : ''}` : '';
+  const summary = `<div class="source-tiles" aria-label="Tình trạng lịch từng lớp">${sourceTile('k43',classId,k43State,k43Info,k43Line)}${sourceTile('grade10',gradeId,g10.state,gradeInfo,gradeLine)}</div>`;
+  const lessons = renderLessons(k43,extra,dateIsToday);
+  const bothLoaded = published && g10.lessons !== null;
+  const empty = !lessons ? `<div class="empty-state combined-empty">${illustration(bothLoaded ? 'empty' : 'error')}<h3>${bothLoaded ? 'Không có tiết học trong lịch ngày này' : 'Chưa có tiết học để hiển thị'}</h3><p>${bothLoaded ? 'Lịch của cả hai lớp không ghi tiết học vào ngày đã chọn.' : 'Xem tình trạng từng lớp ở trên hoặc chọn một ngày khác.'}</p></div>${nextLessonLink(upcoming())}` : '';
+  const notice = `<p class="grade-date-note">${icon('info')}<span>Khối 10 dùng lịch tuần từ ngày áp dụng trên VietSchool. VietSchool chỉ ghi buổi và tiết, không ghi giờ. Các ngày sắp tới có thể thay đổi.</span></p>`;
+  dayContent.setAttribute('aria-busy',`${busy && !week && g10.lessons === null}`);
+  dayContent.innerHTML = `${summary}${lessons || empty}${notice}`;
 }
 function renderDay(week) {
   const isToday = active === today;
@@ -155,8 +245,9 @@ function renderDay(week) {
   const busy = fetching.has(key) || (!bootstrapFinished && !week && !hasResult);
   $('daily-panel').dataset.today = isToday;
   $('day-heading').textContent = isToday ? 'Lịch hôm nay' : `Lịch ${DAY_NAMES[dayIndex(active)].toLowerCase()}`;
-  $('day-caption').textContent = `${DAY_NAMES[dayIndex(active)]}, ${shortDate(active)} · Lớp ${classId}`;
+  $('day-caption').textContent = `${DAY_NAMES[dayIndex(active)]}, ${shortDate(active)} · ${combined() ? `${classId} + ${gradeId}` : `${chosenK43 ? 'Lớp' : 'Đang xem lớp'} ${classId}`}`;
   $('day-actions').innerHTML = isToday ? '<span class="today-badge"><i></i> HÔM NAY</span>' : `<button type="button" class="button back-today" data-action="today">Về hôm nay</button>`;
+  if (combined()) { renderCombined(week,busy,isToday); return; }
   if (!week && busy && !isOffline()) {
     dayContent.setAttribute('aria-busy','true');
     dayContent.innerHTML = '';
@@ -183,19 +274,15 @@ function renderDay(week) {
     dayContent.innerHTML = `${notice}<div class="empty-state">${illustration()}<h3>${heading}</h3><p>${details}</p></div>${nextLessonLink(next)}${checked}`;
     return;
   }
-  const groups = Object.entries({ ...SHIFTS, other: { name: 'Trong ngày', time: '', icon: 'calendar' } }).map(([key, shift]) => {
-    const lessons = days.filter(item => (item.shift || 'other') === key);
-    if (!lessons.length) return '';
-    return `<section class="shift"><div class="shift-head ${key}">${icon(shift.icon)}<h3>${shift.name}</h3>${shift.time ? `<small title="Khung giờ chung của buổi học">${shift.time}</small>` : ''}</div><div class="lesson-list">${lessons.map(lesson => lessonCard(lesson,isToday)).join('')}</div></section>`;
-  }).join('');
-  dayContent.innerHTML = `${notice}<div class="lesson-groups">${groups}</div>${checked}`;
+  dayContent.innerHTML = `${notice}${renderLessons(days,null,isToday)}${checked}`;
 }
-function lessonCard(lesson, isToday) {
+function lessonCard(lesson, isToday, source, showSource) {
   const { title, room, teachers, kind, periodStart, periodEnd, startTime, endTime } = lesson;
-  const tags = [kind === 'exam' && '<span class="exam-tag">Thi</span>', kind === 'off' && '<span>Nghỉ</span>', periodStart && `<span>${esc(periodLabel(periodStart,periodEnd))}</span>`, startTime && `<span>${esc(endTime ? `${startTime} – ${endTime}` : startTime)}</span>`].filter(Boolean).join('');
+  const label = showSource ? `<span class="source-badge">${source === 'k43' ? 'K43' : 'Khối 10'} · ${esc(source === 'k43' ? classId : gradeId)}</span>` : '';
+  const tags = [label,kind === 'exam' && '<span class="exam-tag">Thi</span>', kind === 'off' && '<span>Nghỉ</span>', periodStart && `<span>${esc(periodLabel(periodStart,periodEnd))}</span>`, startTime && `<span>${esc(endTime ? `${startTime} – ${endTime}` : startTime)}</span>`].filter(Boolean).join('');
   const details = [room && `<span>${icon('pin')}${esc(room)}</span>`, teachers && `<span>${icon('user')}${esc(teachers)}</span>`].filter(Boolean).join('');
   const glyph = kind === 'exam' ? 'hat' : kind === 'activity' ? 'people' : kind === 'off' ? 'info' : 'book';
-  return `<article class="lesson-card" data-kind="${esc(kind)}" data-today="${isToday}"><span class="square-icon lesson-icon">${icon(glyph)}</span><div class="lesson-text"><strong>${esc(title)}</strong>${details ? `<div class="lesson-details">${details}</div>` : ''}</div>${tags ? `<div class="lesson-tags">${tags}</div>` : ''}</article>`;
+  return `<article class="lesson-card" data-source="${source}" data-kind="${esc(kind)}" data-today="${isToday}"><span class="square-icon lesson-icon">${icon(glyph)}</span><div class="lesson-text"><strong>${esc(title)}</strong>${details ? `<div class="lesson-details">${details}</div>` : ''}</div>${tags ? `<div class="lesson-tags">${tags}</div>` : ''}</article>`;
 }
 
 async function getPublication(force, signal) {
@@ -208,6 +295,8 @@ async function getPublication(force, signal) {
     if (!response.ok) throw new Error('Chưa lấy được lịch công khai');
     const next = readPublication(await response.json());
     if (next.weeks.map(remember).some(Boolean)) saveWeeks();
+    gradeFailed = !next.grade10;
+    rememberGrade(next.grade10);
     lastPublishedFetch = Date.now();
     publication = next;
     return next;
@@ -216,9 +305,26 @@ async function getPublication(force, signal) {
   finally { publicationRequest = null; }
 }
 
+async function loadNodeGrade(force) {
+  if (pagesMode || isOffline() || gradeRequest || (!force && Date.now() - gradeFetchedAt < 45_000)) return;
+  gradeFetchedAt = Date.now();
+  gradeRequest = (async () => {
+    try {
+      const reply = await fetch(fromAppRoot(`api/grade10${force ? '?refresh=1' : ''}`),{
+        cache:'no-store', signal:AbortSignal.timeout(28_000)
+      });
+      if (!reply.ok) throw new Error('Chưa lấy được lịch Khối 10');
+      rememberGrade(readGrade10(await reply.json()));
+      gradeFailed = false;
+    } catch { gradeFailed = true; }
+    finally { gradeRequest = null; render(); }
+  })();
+}
+
 async function loadWeek(date, { force = false, quiet = false, announce = false } = {}) {
   const key = monday(date);
   const prev = syncStates.get(key);
+  if (!quiet) void loadNodeGrade(force);
   if (fetching.has(key) || isOffline()) { if (!quiet) render(); return; }
   if (!force && prev && prev.date === today && Date.now() - prev.time < (prev.state === 'fresh' ? 45_000 : 20_000)) { if (!quiet) render(); return; }
   const requestDate = today;
@@ -241,8 +347,12 @@ async function loadWeek(date, { force = false, quiet = false, announce = false }
       } finally { clearTimeout(timeout); }
       if (reply.week && reply.week.start === key && remember(reply.week)) saveWeeks();
       syncStates.set(key,{ state: reply.state, time: Date.now(), date: requestDate });
-      if (announce && key === monday(active)) showToast(reply.state === 'fresh' ? (pagesMode ? 'Đã xem bản lịch mới nhất được công bố' : 'Đã kiểm tra lịch từ cổng trường') : reply.week ? 'Đang hiển thị lịch đã lưu' : 'Chưa lấy được lịch từ cổng trường', reply.state !== 'fresh');
+      if (announce && key === monday(active)) {
+        if (combined()) showToast(pagesMode ? 'Đã tải bản công bố · Xem tình trạng từng lớp' : 'Xem tình trạng cập nhật của từng lớp');
+        else showToast(reply.state === 'fresh' ? (pagesMode ? 'Đã xem bản lịch mới nhất được công bố' : 'Đã kiểm tra lịch từ cổng trường') : reply.week ? 'Đang hiển thị lịch đã lưu' : 'Chưa lấy được lịch từ cổng trường', reply.state !== 'fresh');
+      }
     } catch {
+      if (pagesMode) gradeFailed = true;
       syncStates.set(key,{ state: weeks.has(key) ? 'cached' : 'unavailable', time: Date.now(), date: requestDate });
       if (announce && key === monday(active)) showToast('Chưa kết nối được với cổng trường', true);
     } finally {
@@ -274,16 +384,16 @@ function checkToday() {
   void loadWeek(active, { force: returnToToday });
   return true;
 }
-function openClasses() {
-  classMenu.hidden = false;
-  classToggle.setAttribute('aria-expanded','true');
-  renderClasses();
-  (classOptions.querySelector('.is-picked') || classOptions.firstElementChild)?.focus({ preventScroll: true });
+function openClasses(picker) {
+  picker.menu.hidden = false;
+  picker.toggle.setAttribute('aria-expanded','true');
+  renderClasses(picker);
+  (picker.options.querySelector('.is-picked') || picker.options.firstElementChild)?.focus({ preventScroll:true });
 }
-function closeClasses(restore = false) {
-  classMenu.hidden = true;
-  classToggle.setAttribute('aria-expanded','false');
-  if (restore) classToggle.focus({ preventScroll: true });
+function closeClasses(picker, restore = false) {
+  picker.menu.hidden = true;
+  picker.toggle.setAttribute('aria-expanded','false');
+  if (restore) picker.toggle.focus({ preventScroll:true });
 }
 function showToast(message, note = false) {
   const element = $('toast');
@@ -292,29 +402,48 @@ function showToast(message, note = false) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { element.hidden = true; }, 3200);
 }
-classToggle.addEventListener('click', () => classMenu.hidden ? openClasses() : closeClasses(true));
-classToggle.addEventListener('keydown', event => {
-  if (event.key === 'ArrowDown' && classMenu.hidden) { event.preventDefault(); openClasses(); }
-});
-classMenu.addEventListener('click', event => {
-  const code = event.target.closest('[data-class-id]')?.dataset.classId;
-  if (!classIds.has(code)) return;
-  classId = code;
-  pin = put(pickKey,code) ? code : null;
-  closeClasses(true);
+for (const picker of [k43Picker,gradePicker]) {
+  picker.toggle.addEventListener('click', () => picker.menu.hidden ? openClasses(picker) : closeClasses(picker,true));
+  picker.toggle.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' && picker.menu.hidden) { event.preventDefault(); event.stopPropagation(); openClasses(picker); }
+  });
+  picker.menu.addEventListener('click', event => {
+    const code = event.target.closest('[data-class-id]')?.dataset.classId;
+    if (!picker.codes().includes(code)) return;
+    let saved;
+    if (picker === k43Picker) {
+      chosenK43 = true;
+      classId = code;
+      pin = put(pickKey,code) ? code : null;
+      saved = !!pin;
+    } else {
+      gradeId = code;
+      gradePin = put(gradePickKey,code) ? code : null;
+      saved = !!gradePin;
+    }
+    closeClasses(picker,true);
+    render();
+    showToast(saved ? `Đã lưu lớp ${code}` : `Đang xem lớp ${code} · trình duyệt không cho lưu`,!saved);
+  });
+  picker.root.addEventListener('keydown', event => {
+    if (!picker.menu.hidden && event.key === 'Escape') { event.preventDefault(); closeClasses(picker,true); return; }
+    const delta = { ArrowLeft:-1, ArrowRight:1, ArrowUp:-3, ArrowDown:3 }[event.key];
+    if (!delta) return;
+    const options = [...picker.options.children];
+    const i = options.indexOf(document.activeElement);
+    if (i >= 0) { event.preventDefault(); options[(i + delta + options.length) % options.length]?.focus(); }
+  });
+  for (const action of ['click','focusin']) document.addEventListener(action, event => {
+    if (!picker.menu.hidden && !picker.root.contains(event.target)) closeClasses(picker);
+  });
+}
+$('grade10-clear').addEventListener('click', () => {
+  gradeId = gradePin = null;
+  put(gradePickKey,'');
+  closeClasses(gradePicker,true);
   render();
-  showToast(pin ? `Đã lưu lớp ${code}` : `Đang xem lớp ${code} · trình duyệt không cho lưu`, !pin);
+  showToast('Đang xem lịch Khóa 43');
 });
-classMenu.addEventListener('keydown', event => {
-  if (event.key === 'Escape') { event.preventDefault(); closeClasses(true); return; }
-  const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[event.key];
-  if (!delta) return;
-  const options = [...classOptions.children];
-  const current = options.indexOf(document.activeElement);
-  if (current >= 0) { event.preventDefault(); options[(current + delta + options.length) % options.length]?.focus(); }
-});
-document.addEventListener('click', e => { if (!classMenu.hidden && !e.target.closest('.class-picker')) closeClasses(); });
-document.addEventListener('focusin', e => { if (!classMenu.hidden && !e.target.closest('.class-picker')) closeClasses(); });
 $('prev-week').addEventListener('click', () => selectDate(addDays(active,-7)));
 $('next-week').addEventListener('click', () => selectDate(addDays(active,7)));
 weekList.addEventListener('click', event => {
@@ -372,10 +501,10 @@ $('native-install').addEventListener('click', async () => {
     await event.prompt();
     const choice = await event.userChoice;
     showInstall();
-    if (choice.outcome === 'accepted') { $('install-dialog').close(); showToast('Đã thêm Lịch học K43'); }
+    if (choice.outcome === 'accepted') { $('install-dialog').close(); showToast('Đã thêm ứng dụng Lịch học'); }
   } catch { showInstall(); }
 });
-window.addEventListener('appinstalled', () => { installPrompt = null; $('install-dialog').close(); showToast('Đã thêm Lịch học K43'); });
+window.addEventListener('appinstalled', () => { installPrompt = null; $('install-dialog').close(); showToast('Đã thêm ứng dụng Lịch học'); });
 for (const dialog of document.querySelectorAll('dialog')) {
   dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => { if (event.target === dialog) {
@@ -399,11 +528,13 @@ setInterval(checkToday, 15_000);
 setInterval(() => { if (!document.hidden) { checkToday(); void loadWeek(active); } }, 60_000);
 if (pagesMode) {
   refresh.setAttribute('aria-label','Tải lại bản lịch đã công bố');
-  $('sync-help').textContent = 'Trang tự lấy lịch mới nhất đã công bố khi bạn mở app. GitHub đọc cổng trường theo lịch từ 00:05 mỗi ngày (giờ Việt Nam), có thêm lượt kiểm tra trong ngày. Giờ chạy có thể trễ. Nút làm mới tải lại bản đã công bố; nếu nguồn lỗi, app ghi rõ đang xem bản lưu.';
+  $('sync-help').textContent = 'GitHub kiểm tra cả hai nguồn từ 00:05 (giờ Việt Nam) và thêm nhiều lượt trong ngày, kể cả khi bạn đóng app. Nút làm mới tải bản đã công bố; app báo riêng nếu nguồn nào chưa cập nhật. Lịch chạy có thể trễ.';
 }
 render();
-fetch(fromAppRoot('data/initial-schedules.json')).then(response => response.ok ? response.json() : []).then(list => {
-  if (Array.isArray(list)) list.forEach(remember);
-}).catch(() => {}).finally(() => { bootstrapFinished = true; render(); });
+const loadSeed = path => fetch(fromAppRoot(path)).then(response => response.ok ? response.json() : null);
+Promise.allSettled([
+  loadSeed('data/initial-schedules.json').then(list => { if (Array.isArray(list)) list.forEach(remember); }),
+  loadSeed('data/initial-grade10.json').then(value => { if (value) rememberGrade(readGrade10(value),false); })
+]).finally(() => { bootstrapFinished = true; render(); });
 void loadWeek(active);
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register(fromAppRoot('sw.js')).catch(() => {});

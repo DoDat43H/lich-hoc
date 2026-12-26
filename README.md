@@ -1,48 +1,34 @@
-# Lịch học Nông Lâm · Khóa 43
+# Lịch học · Khóa 43 và Khối 10
 
-Ứng dụng web cài được (PWA) để xem lịch theo ngày cho khóa **K43** của Trường Trung cấp Nông Lâm Nghiệp Bình Dương. Không cần tài khoản. Web và bản cài dùng chung mã nguồn.
+[Xem lịch và cài app](https://dodat43h.github.io/lich-hoc/). Đây là công cụ tra cứu độc lập, cài được dưới dạng PWA, không cần tài khoản.
 
-## Triển khai miễn phí — GitHub Pages
+1. Chọn một lớp ở **Khóa 43** và một lớp ở **Khối 10** (10A10, 10A11, 10A12, 10A13, 10A14). Sau khi chọn đủ hai lớp, lịch hôm nay hiện chung, sắp theo buổi và gắn nhãn cho từng lớp. Nếu đã lưu lớp K43 trước đó, không phải chọn lại.
+2. Chọn ngày hoặc dùng mũi tên để xem tuần khác. **Hôm nay** được tính theo giờ Việt Nam (UTC+7). Để chỉ xem K43, trong danh sách Khối 10 chọn **Chỉ xem Khóa 43**.
+3. Cài trên Android bằng Chrome → menu → **Cài đặt ứng dụng**. Trên iPhone/iPad dùng Safari → **Chia sẻ → Thêm vào MH chính**. Web và app cài dùng cùng dữ liệu và lưu lựa chọn trên thiết bị.
 
-Bản GitHub Pages là PWA tĩnh. **Không cần thẻ thanh toán, máy chủ Node riêng hay để máy tính chạy.** Tạo kho **Public** trong tài khoản GitHub Free, đưa mã nguồn vào nhánh chính, rồi chọn **Settings → Pages → Source → GitHub Actions**. Trong **Actions**, chạy **Lịch K43 — xuất bản và cập nhật → Run workflow** một lần. Sau đó workflow đọc lại cổng trường từ **00:05 theo giờ Việt Nam** và kiểm tra thêm trong ngày. Xem hướng dẫn đi kèm nếu triển khai bằng hai tệp trên điện thoại.
+## Nguồn và ngày áp dụng
 
-GitHub có thể xếp hàng chạy trễ hoặc bỏ qua một lượt chạy theo lịch. Nếu repo công khai không hoạt động 60 ngày, GitHub có thể tắt lịch; bật lại trong tab **Actions**. Nút làm mới trên bản Pages tải lại bản lịch đã công bố, không kích hoạt workflow công khai. Chủ repo có thể bấm **Run workflow** để đọc lại nguồn. Các đường dẫn, manifest và service worker đều hỗ trợ dự án nằm dưới `/lich-hoc-k43/`.
+- **Khóa 43:** [Cổng đào tạo Nông Lâm](https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4), chỉ bộ lọc K43. Bảng lịch chỉ được nhận cho đúng tuần ghi trên nguồn. Các khung giờ sáng, chiều và tối ở chân trang là của nguồn này.
+- **Khối 10:** [Tra cứu lịch lớp trên VietSchool](https://vietschool.vn/thoikhoabieu/tracuuthoikhoabieu/001063d7-0000-0000-0000-000000000000/2). Chỉ lấy bảng lịch của **10A10–10A14** có mã khối 10. Không đọc lịch của lớp ngoài danh sách, danh sách học sinh hoặc mục tra cứu cá nhân. Lịch tuần áp dụng từ ngày VietSchool công bố, thay khi một bản mới có hiệu lực. Nguồn chỉ ghi buổi/tiết, không ghi giờ; app không dùng khung giờ K43 cho Khối 10. Lịch tuần lặp có thể chưa phản ánh thông báo nghỉ hoặc đổi riêng từng ngày. Không dự đoán lịch xa chưa được công bố.
+- Bảng ngày ghi riêng tình trạng của hai nguồn và thời điểm lấy được lịch. Một nguồn lỗi không làm ẩn lịch của nguồn kia. Bản lưu không được đánh dấu là lịch mới nếu chưa kiểm tra lại được.
 
-## Chạy bản Node trên máy hoặc máy chủ riêng
+## GitHub Pages — không cần thẻ hay máy tính chạy
 
-Yêu cầu Node.js 20.18+ (khuyến nghị Node.js 22).
+Repo công khai dùng **Settings → Pages → Source → GitHub Actions**. Workflow [Lịch Khóa 43 và Khối 10 — xuất bản và cập nhật](https://github.com/DoDat43H/lich-hoc/actions/workflows/lich-hoc.yml) kiểm tra cả hai nguồn từ **00:05 giờ Việt Nam**, có thêm lượt trong ngày, kể cả khi không ai mở app. App tải bản công bố khi mở, quay lại hoặc kết nối mạng. Nút làm mới tải lại bản đã công bố; người quản trị chọn **Run workflow** để đọc lại nguồn ngay. GitHub có thể xếp hàng chạy trễ hoặc yêu cầu bật lại lịch sau 60 ngày repo công khai không hoạt động.
 
 ```bash
 npm ci
-npm start
+npm test
+npm run build:pages -- --no-fetch   # dùng bản dữ liệu lưu sẵn, không gửi yêu cầu đến trường
+npm run build:pages                 # kiểm tra lại hai nguồn và dựng dist/
 ```
 
-Mở `http://localhost:3000`. Có thể cấu hình `PORT`. Chạy `npm test` để kiểm tra cách đọc lịch và tính ngày theo múi giờ Việt Nam.
+Đặt `PAGES_BASE_URL` bằng đường dẫn HTTPS của Pages nếu cần đọc bản đã công bố trước đó để giữ lịch cũ. `dist/` hỗ trợ đường dẫn con như `/lich-hoc/`. Service worker lưu tài nguyên giao diện và bản khởi tạo, không dùng chúng thay cho lượt tải bản công bố mới. Phần dữ liệu đã tải được lưu để xem khi mất mạng.
 
-## Sử dụng và cài app
+## Tuỳ chọn: chạy máy chủ Node.js
 
-1. Chọn lớp ở **Lớp của bạn**. Ứng dụng lưu lớp bằng bộ nhớ của trình duyệt, nên lần sau mở đúng lớp đó và hiển thị **Lịch hôm nay**. Có thể đổi lớp bất cứ lúc nào. Xóa dữ liệu trang sẽ xóa lớp đã lưu.
-2. Chạm ngày để xem từng buổi. Dùng mũi tên để đổi tuần hoặc **Về hôm nay** để trở lại. Nút làm mới kiểm tra lại cổng trường.
-3. Để cài trên điện thoại, mở địa chỉ **HTTPS** của bản triển khai ở ngoài khung xem trước. Trên Android, mở bằng Chrome và chọn **Cài đặt ứng dụng** (hoặc **Thêm vào màn hình chính**). Trên iPhone/iPad, mở bằng Safari rồi chọn **Chia sẻ → Thêm vào MH chính**. Đây là PWA, không phải tệp APK/IPA.
+Yêu cầu Node.js 20.18+ (khuyến nghị Node.js 22). Chạy `npm ci` và `npm start`, mở `http://localhost:3000` (đổi cổng qua `PORT`). Cách này không cần dùng cho website GitHub Pages. Máy chủ Node hoạt động liên tục mới có thể đọc định kỳ kể cả khi không có học sinh mở web.
 
-## Nguồn và đồng bộ
-
-- Máy chủ đọc biểu mẫu công khai tại [Cổng thông tin đào tạo](https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4) với bộ lọc **K43**. Giao diện không gọi cổng trường trực tiếp. Cả phía máy chủ và trình duyệt dùng `Asia/Ho_Chi_Minh` (UTC+7) để xác định hôm nay.
-- Kết quả chỉ hiển thị khi khoảng ngày do trường trả về trùng đúng tuần yêu cầu. Nếu cổng trường không có lịch của lớp trong một tuần, ứng dụng báo chưa có lịch thay vì tự ghép hoặc lấy từ tuần khác. Giờ tiết cụ thể chỉ hiển thị nếu có trong nguồn; các khoảng sáng, chiều và tối là khung giờ chung của trường.
-- **00:05 mỗi ngày (UTC+7)**, tác vụ nền trên máy chủ gửi yêu cầu mới tới cổng trường để lấy lại lịch **tuần hiện tại và tuần kế tiếp** cho K43, kể cả khi không có trình duyệt mở. Nếu máy chủ khởi động sau 00:05, tác vụ kiểm tra khi khởi động. Lịch tuần hiện tại còn được đối chiếu khoảng mỗi 25 phút trong ngày.
-- Cả web và app dùng cùng dữ liệu, nhận lịch khi mở, khi trở lại màn hình và định kỳ khi đang xem. Trên giao diện có thời điểm kiểm tra gần nhất. Các yêu cầu trùng tuần được gộp. Nếu cổng trường lỗi, ứng dụng ghi rõ đang xem bản lưu, không đổi thời gian kiểm tra thành công; máy chủ thử lại sau khoảng 5 phút, rồi giãn dần nếu lỗi kéo dài.
-- `GET /api/health` cho biết tác vụ nền có bật không, mốc kế tiếp ở dạng ISO UTC và thời điểm lấy thành công của hai tuần. Chạy `npm test` để mô phỏng mốc 00:05, thay đổi lịch và lỗi cổng trường mà không gửi yêu cầu đến trường.
-- Lịch đã mở được lưu ở từng trình duyệt. Service worker lưu phần giao diện và một số tuần đã lấy từ nguồn để xem ngoại tuyến; không hiển thị bản cũ như lịch mới. Máy chủ lưu bản đồng bộ ở `data/schedule-cache.json`. Có thể đặt `SCHEDULE_CACHE_PATH` sang bộ lưu trữ bền vững. `NO_BACKGROUND_SYNC=1` chỉ tắt lịch kiểm tra định kỳ trên máy chủ, không tắt truy vấn khi mở trang.
-
-## Triển khai
-
-Chạy `npm ci` rồi `npm start` trên dịch vụ lưu trữ hỗ trợ Node.js, cho phép máy chủ kết nối HTTPS tới tên miền cổng trường. Đặt ở đường dẫn gốc của tên miền và bật HTTPS để cài app. Muốn đồng bộ ngay cả khi không ai mở ứng dụng, giữ tiến trình Node hoạt động liên tục (không ngủ hoặc tạm dừng). Mô phỏng UI trên khung xem trước không thay thế cho việc cài đặt trên thiết bị thật.
-
-Có thể dùng `Dockerfile` nếu nơi lưu trữ hỗ trợ container:
-
-```bash
-docker build -t lich-hoc-k43 .
-docker run --rm -p 3000:3000 -v lich-hoc-k43-data:/app/data lich-hoc-k43
-```
-
-Tại bản triển khai công khai, đặt proxy HTTPS trước container. Chỉ giữ một tiến trình đồng bộ cho cùng bản triển khai để tránh gửi truy vấn trùng tới cổng trường.
+- `GET /api/schedule?date=YYYY-MM-DD` trả tuần K43; `GET /api/grade10` trả dữ liệu lớp khối 10 và ngày áp dụng. `check=0` chỉ đọc bản lưu; có thể yêu cầu `refresh=1` trong giới hạn tránh gửi yêu cầu dồn dập tới nguồn. `GET /api/health` ghi tình trạng đồng bộ nền và dấu thời gian của hai nguồn.
+- Bộ lưu trên đĩa nằm tại `data/schedule-cache.json` (K43), `data/grade10-cache.json` (Khối 10). Có thể đặt `SCHEDULE_CACHE_PATH` và `GRADE10_CACHE_PATH` sang chỗ lưu bền vững. `NO_BACKGROUND_SYNC=1` tắt kiểm tra nền, không tắt truy vấn khi mở trang.
+- Khi dùng Docker, đặt proxy HTTPS trước container để hỗ trợ cài PWA. Chỉ chạy một tiến trình đồng bộ cho mỗi bản triển khai.

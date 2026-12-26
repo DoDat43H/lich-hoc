@@ -340,3 +340,75 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation-duration: .01ms !important; }
 }
+
+/* Two independently saved classes, one calendar. */
+.pickers { display: flex; align-items: center; gap: clamp(12px, 2.6vw, 36px); }
+.pickers .class-group { flex: none; }
+.pickers .class-picker { margin-left: 0; }
+.pickers .class-copy { min-width: 57px; }
+.class-copy h2, .class-copy p { white-space: nowrap; }
+.class-group[data-source='grade10'] { --source-ink: #24566e; --source-bg: #e6f1f5; --source-border: #cfe1e8; }
+.class-group[data-source='grade10'] .class-icon, .class-group[data-source='grade10'] .class-button {
+  color: var(--source-ink); background: var(--source-bg); border-color: var(--source-border);
+}
+.class-group[data-source='grade10'] .class-button:hover { background: #d9ecf2; }
+.class-group[data-source='grade10'] .class-popover { border-color: var(--source-border); }
+.class-group[data-source='grade10'] .class-option { background: #f5f9fb; border-color: #e2ecf1; }
+.class-group[data-source='grade10'] .class-option:hover { background: #ecf5f8; }
+.class-group[data-source='grade10'] .class-option.is-picked { color: var(--source-ink); border-color: #8cb1c4; background: var(--source-bg); }
+.class-popover .class-options { max-height: min(47vh, 282px); overflow: auto; padding: 2px; }
+.class-clear { width: 100%; min-height: 36px; margin-top: 10px; color: #305670; font-size: 11px; font-weight: 700; border: 1px solid #dce9ee; border-radius: 7px; background: #f8fcfd; }
+.class-clear:hover { background: #edf6f9; }
+.combined-hint { display: flex; align-items: center; gap: 6px; margin: 8px 2px -8px; color: #4f6656; font-size: 11px; line-height: 1.45; }
+.combined-hint .icon { width: 14px; height: 14px; flex: none; }
+.source-tiles { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-bottom: 14px; }
+.source-tile { min-width: 0; padding: 9px 10px; border-radius: 9px; border: 1px solid #dfe8db; background: #f7faf5; }
+.source-tile[data-source='grade10'] { border-color: #dce8ef; background: #f5f9fb; }
+.source-title { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.source-title strong { color: var(--text); font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
+.source-badge { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 19px; padding: 3px 6px; border-radius: 5px; background: #e1edda; color: #31553b; font-size: 9.5px; line-height: 1.2; font-weight: 700; }
+.source-badge::before { content: ''; width: 4px; height: 4px; flex: none; border-radius: 50%; background: currentColor; }
+[data-source='grade10'] .source-badge { color: #24566e; background: #dceef7; }
+.source-tile p { margin-top: 5px; font-size: 10.5px; line-height: 1.45; color: #455a4c; }
+.source-tile small { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.45; color: #57695e; overflow-wrap: anywhere; }
+.source-tile:is([data-status='cached'],[data-status='unavailable'],[data-status='not-published']) p { color: #6d4c20; }
+.lesson-card[data-source='grade10']:not([data-kind='exam']):not([data-kind='off']) { background: #f3f8fb; border-color: #ddeaf0; border-left-color: #77a4bb; }
+.lesson-card[data-source='grade10'][data-today='true']:not([data-kind='exam']):not([data-kind='off']) { background: #e6f2f8; border-color: #d2e7f1; border-left-color: #36768e; }
+.lesson-card[data-source='grade10']:not([data-kind='exam']) .lesson-icon { color: #2b617a; background: #dcecf3; }
+.lesson-card[data-source='grade10'] .lesson-tags span:not(.exam-tag):not(.source-badge) { color: #2b5970; background: #e5eff4; }
+.lesson-tags .source-badge { background: #e0edd8; }
+.lesson-card[data-source='grade10'] .lesson-tags .source-badge { background: #dceef7; color: #24566e; }
+.grade-date-note { display: flex; align-items: start; gap: 7px; margin-top: 14px; padding-top: 11px; border-top: 1px solid #e4eae2; color: #4c6460; font-size: 10.3px; line-height: 1.55; }
+.grade-date-note .icon { width: 13px; height: 13px; margin-top: 2px; flex: none; }
+.combined-empty { min-height: 155px; }
+.source-links { display: flex; gap: 13px; flex-wrap: wrap; }
+@media (max-width: 870px) {
+  .class-group[data-source='grade10'] .class-popover { left: auto; right: 0; }
+}
+@media (max-width: 760px) {
+  .combined-hint { margin: 6px 2px -4px; font-size: 10.5px; }
+  .pickers { flex: 1; justify-content: flex-start; gap: clamp(8px, 2.3vw, 24px); }
+  .day-button .mobile-dots { display: flex; gap: 2px; align-items: center; justify-content: center; width: auto; height: 5px; background: transparent !important; }
+  .mobile-dots i { width: 4px; height: 4px; border-radius: 50%; }
+  .mobile-dots .k43-dot { background: #588052; }
+  .mobile-dots .grade-dot { background: #407e96; }
+}
+@media (max-width: 580px) {
+  .pickers { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 7px; }
+  .pickers .class-group { display: grid; grid-template-columns: 1fr; gap: 5px; min-width: 0; }
+  .pickers .class-group + .class-group { border-left: 1px solid #e5ece3; padding-left: 8px; }
+  .pickers .class-icon { display: none; }
+  .pickers .class-copy { min-width: 0; }
+  .pickers .class-copy p { display: none; }
+  .pickers h2 { line-height: 1.2; }
+  .pickers .class-button { width: 100%; min-width: 0; height: 36px; }
+  .pickers .class-button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pickers .class-popover { left: 0; right: auto; width: min(269px,calc(100vw - 50px)); }
+  .class-group[data-source='grade10'] .class-popover { left: auto; right: -40px; }
+  .bar { gap: 7px; }
+  .sync-group { padding-left: 6px; }
+}
+@media (max-width: 365px) {
+  .source-tile { padding-inline: 7px; }
+  .source-title { gap: 4px; }
+}

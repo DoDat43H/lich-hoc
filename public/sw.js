@@ -1,11 +1,11 @@
 const scopeURL = new URL(self.registration.scope);
 const keyPrefix = `nonglam-k43:${scopeURL.pathname}:`;
-const VERSION = `${keyPrefix}preview-v4`;
-const CORE = ['.', 'styles.css', 'app.mjs', 'calendar.mjs', 'published.mjs', 'manifest.webmanifest', 'data/initial-schedules.json', 'assets/fern.webp', 'assets/logo.svg', 'assets/fonts.css', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable.png', 'assets/apple-touch-icon.png',
+const VERSION = `${keyPrefix}preview-v5`;
+const CORE = ['.', 'styles.css', 'app.mjs', 'calendar.mjs', 'published.mjs', 'grade10.mjs', 'manifest.webmanifest', 'data/initial-schedules.json', 'data/initial-grade10.json', 'assets/fern.webp', 'assets/logo.svg', 'assets/fonts.css', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable.png', 'assets/apple-touch-icon.png',
   ...['400', '500', '600', '700', '800'].flatMap(w => ['latin', 'latin-ext', 'vietnamese'].map(s => `assets/fonts/be-vietnam-pro-${w}-${s}.woff2`)),
   ...['latin', 'latin-ext', 'vietnamese'].map(s => `assets/fonts/manrope-400-800-${s}.woff2`)
 ].map(path => new URL(path,scopeURL).href);
-const NETWORK_FIRST = new Set(['app.mjs', 'calendar.mjs', 'published.mjs', 'styles.css', 'manifest.webmanifest'].map(path => new URL(path,scopeURL).href));
+const NETWORK_FIRST = new Set(['app.mjs', 'calendar.mjs', 'published.mjs', 'grade10.mjs', 'styles.css', 'manifest.webmanifest'].map(path => new URL(path,scopeURL).href));
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
