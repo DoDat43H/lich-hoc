@@ -6,6 +6,14 @@
 2. Chọn ngày hoặc dùng mũi tên để xem tuần khác. **Hôm nay** được tính theo giờ Việt Nam (UTC+7). Để chỉ xem K43, trong danh sách Khối 10 chọn **Chỉ xem Khóa 43**.
 3. Cài trên Android bằng Chrome → menu → **Cài đặt ứng dụng**. Trên iPhone/iPad dùng Safari → **Chia sẻ → Thêm vào MH chính**. Web và app cài dùng cùng dữ liệu và lưu lựa chọn trên thiết bị.
 
+## Widget màn hình chính
+
+[Cài widget Android hoặc iPhone/iPad](https://dodat43h.github.io/lich-hoc/widget/). Widget có nhãn lớp riêng, các tiết kèm phòng học theo giờ Việt Nam và mở trang lịch đầy đủ khi chạm vào. Dữ liệu công khai được tạo chung với web tại `data/widget-v1.json`; tên lớp được lưu trên thiết bị, không gửi lên máy chủ. Có thể ghép hai lớp (ví dụ `43H+10A12`) hoặc chỉ xem một lớp Khóa 43 (ví dụ `43H`).
+
+- **Android 8+**: cài APK đã ký từ trang trên, mở **Widget Lịch học**, lưu lớp rồi bấm **Thêm vào màn hình chính**. Nếu launcher (như Xiaomi/HyperOS) không hiện bảng ghim tự động, nhấn giữ màn hình chính → **Tiện ích (Widget) → Tiện ích Android → Lịch học hôm nay**.
+- **iOS/iPadOS 15.5+**: dùng Scriptable miễn phí; nhập tệp `.scriptable`, chạy **Lịch học hôm nay** và chọn lớp. Thêm widget Scriptable cỡ vừa rồi chọn script này. iOS và Android có thể hoãn lần làm mới để tiết kiệm pin. Android có nút làm mới trên widget; iOS có thể chạy script để xem trước dữ liệu vừa lấy.
+- Mã nguồn widget ở `widgets/`. Tạo lại gói Scriptable bằng `node scripts/make-ios-widget.mjs`. APK dùng SDK 35 và Build Tools 35.0.0; `widgets/android/build-apk.sh` cần khóa ký riêng, không đưa vào kho. Giữ nguyên khóa ký khi nâng cấp APK để Android giữ lựa chọn và widget đã cài.
+
 ## Nguồn và ngày áp dụng
 
 - **Khóa 43:** [Cổng đào tạo Nông Lâm](https://nln.phanmemdaotao.edu.vn/Pages/Sims/ScheduleOfClass.aspx?pt=4), chỉ bộ lọc K43. Bảng lịch chỉ được nhận cho đúng tuần ghi trên nguồn. Các khung giờ sáng, chiều và tối ở chân trang là của nguồn này.

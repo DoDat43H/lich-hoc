@@ -28,6 +28,19 @@ let chosenK43 = !!pin;
 let gradePin = get(gradePickKey);
 if (!grade10Code(gradePin)) gradePin = null;
 let gradeId = gradePin;
+// A widget tap can open the timetable in a different browser profile. Use its
+// pair for this view only; only a manual class pick changes remembered classes.
+function applyWidgetLink() {
+  if (!location.hash.startsWith('#widget=')) return false;
+  try {
+    const classes = decodeURIComponent(location.hash.slice(8)).split('+');
+    const [k,g] = classes;
+    if (classes.length === 2 && classIds.has(k) && grade10Code(g)) { classId=k; gradeId=g; chosenK43=true; return true; }
+    if (classes.length === 1 && classIds.has(k)) { classId=k; gradeId=null; chosenK43=true; return true; }
+  } catch { /* invalid widget link: retain original choices */ }
+  return false;
+}
+applyWidgetLink();
 let grade;
 let gradeSavedAt;
 let gradeFailed = false;
@@ -95,10 +108,10 @@ function render() {
   $('today-title').textContent = fullDate(today);
   $('class-value').textContent = chosenK43 ? classId : 'Chọn lớp';
   k43Picker.toggle.setAttribute('aria-label', chosenK43 ? `Đổi lớp Khóa 43, hiện tại là ${classId}` : 'Chọn lớp Khóa 43');
-  $('class-hint').textContent = pin ? 'Đã lưu' : 'Nông Lâm';
+  $('class-hint').textContent = pin === classId ? 'Đã lưu' : 'Nông Lâm';
   $('grade10-value').textContent = gradeId || 'Chọn lớp';
   gradePicker.toggle.setAttribute('aria-label', gradeId ? `Đổi lớp Khối 10, hiện tại là ${gradeId}` : 'Chọn lớp Khối 10');
-  $('grade10-hint').textContent = gradePin ? 'Đã lưu' : 'VietSchool';
+  $('grade10-hint').textContent = gradePin && gradePin === gradeId ? 'Đã lưu' : 'VietSchool';
   $('grade10-clear').hidden = !gradeId;
   const hint = $('combined-hint');
   hint.hidden = combined();
@@ -395,6 +408,9 @@ function closeClasses(picker, restore = false) {
   picker.toggle.setAttribute('aria-expanded','false');
   if (restore) picker.toggle.focus({ preventScroll:true });
 }
+function clearWidgetLink() {
+  if (location.hash.startsWith('#widget=')) { try { history.replaceState(history.state,'',location.pathname+location.search); } catch { /* navigation may be restricted */ } }
+}
 function showToast(message, note = false) {
   const element = $('toast');
   element.innerHTML = `${icon(note ? 'info' : 'check')}<span>${esc(message)}</span>`;
@@ -410,6 +426,7 @@ for (const picker of [k43Picker,gradePicker]) {
   picker.menu.addEventListener('click', event => {
     const code = event.target.closest('[data-class-id]')?.dataset.classId;
     if (!picker.codes().includes(code)) return;
+    clearWidgetLink();
     let saved;
     if (picker === k43Picker) {
       chosenK43 = true;
@@ -438,6 +455,7 @@ for (const picker of [k43Picker,gradePicker]) {
   });
 }
 $('grade10-clear').addEventListener('click', () => {
+  clearWidgetLink();
   gradeId = gradePin = null;
   put(gradePickKey,'');
   closeClasses(gradePicker,true);
@@ -513,6 +531,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
   } });
 }
 
+window.addEventListener('hashchange', () => { if (applyWidgetLink()) { checkToday(); selectDate(today); } });
 window.addEventListener('online', () => { checkToday(); void loadWeek(active,{ force:true }); });
 window.addEventListener('offline', render);
 function becameVisible() {

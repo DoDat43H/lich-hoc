@@ -412,3 +412,10 @@ h1, h2, h3, p { margin: 0; }
   .source-tile { padding-inline: 7px; }
   .source-title { gap: 4px; }
 }
+
+.class-links { display:flex; flex-wrap:wrap; align-items:center; gap:5px 12px; margin:8px 2px -8px; }
+.class-links .combined-hint { margin:0; }
+.widget-link { margin-left:auto; display:inline-flex; align-items:center; gap:5px; min-height:22px; white-space:nowrap; color:#285d45; font-size:10.5px; font-weight:800; }
+.widget-link:hover { text-decoration:underline; }
+.widget-link .icon { width:13px; height:13px; }
+@media (max-width:760px) { .class-links { margin:5px 2px -5px; } .widget-link { min-height:24px; } }

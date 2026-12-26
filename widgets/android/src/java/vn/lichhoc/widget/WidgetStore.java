@@ -1,0 +1,93 @@
+package vn.lichhoc.widget;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.util.AtomicFile;
+import android.util.Log;
+import org.json.JSONObject;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+final class WidgetStore {
+    private static final String PREF = "widget-classes";
+    private static final String CACHE = "widget-feed-v1.json";
+    private static final int MAX_BYTES = 600000;
+    private static final ExecutorService FETCH = Executors.newSingleThreadExecutor();
+    private static Future<?> pending;
+    private static long lastAttempt;
+    private static volatile Feed current;
+    static final class Feed {
+        final JSONObject data;
+        final boolean fromDisk;
+        Feed(JSONObject data, boolean fromDisk) { this.data=data; this.fromDisk=fromDisk; }
+    }
+    private static SharedPreferences prefs(Context context) { return context.getSharedPreferences(PREF,Context.MODE_PRIVATE); }
+    static ScheduleData.Pair pair(Context context) { return ScheduleData.parsePair(prefs(context).getString("pair", "")); }
+    static boolean savePair(Context context,ScheduleData.Pair pair) { return prefs(context).edit().putString("pair",pair.code()).commit(); }
+    private static AtomicFile file(Context context) { return new AtomicFile(new File(context.getFilesDir(), CACHE)); }
+    static Feed read(Context context) {
+        Feed known = current;
+        if (known != null) return known;
+        try {
+            byte[] bytes = file(context).readFully();
+            if (bytes.length > MAX_BYTES) return new Feed(null,true);
+            return new Feed(ScheduleData.parseFeed(new String(bytes,StandardCharsets.UTF_8)),true);
+        } catch (Exception unavailable) { return new Feed(null,true); }
+    }
+    static synchronized Future<?> refresh(Context context, boolean manual) {
+        if (pending != null && !pending.isDone()) return pending;
+        Context app = context.getApplicationContext();
+        long now = System.currentTimeMillis();
+        if (now - lastAttempt < (manual ? 8000L : 55000L)) return null;
+        lastAttempt = now;
+        pending = FETCH.submit(() -> {
+            Feed before = read(app);
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection)new URL(ScheduleData.ENDPOINT + "?v=" + now/300000L).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setUseCaches(false);
+                conn.setConnectTimeout(3500);
+                conn.setReadTimeout(3500);
+                long deadline = android.os.SystemClock.elapsedRealtime() + 7500;
+                if (conn.getResponseCode() != 200 || conn.getContentLength() > MAX_BYTES) throw new IllegalStateException("unavailable");
+                byte[] bytes;
+                try (InputStream stream=conn.getInputStream(); ByteArrayOutputStream buffer=new ByteArrayOutputStream()) {
+                    byte[] chunk=new byte[4096];
+                    int count;
+                    while ((count=stream.read(chunk)) != -1) {
+                        if (buffer.size()+count > MAX_BYTES || android.os.SystemClock.elapsedRealtime()>deadline) throw new IllegalStateException("response too large or too slow");
+                        buffer.write(chunk,0,count);
+                    }
+                    bytes=buffer.toByteArray();
+                }
+                JSONObject data=ScheduleData.parseFeed(new String(bytes,StandardCharsets.UTF_8));
+                if (before.data != null && Instant.parse(data.getString("checkedAt")).isBefore(Instant.parse(before.data.getString("checkedAt")))) {
+                    current=new Feed(before.data,true);
+                } else {
+                    try {
+                        AtomicFile path=file(app);
+                        FileOutputStream out=path.startWrite();
+                        try { out.write(bytes); path.finishWrite(out); }
+                        catch (Exception failure) { path.failWrite(out); throw failure; }
+                    } catch (Exception diskError) { Log.w("LichHocWidget", "Cannot cache timetable"); }
+                    current=new Feed(data,false);
+                }
+            } catch (Exception noNetwork) { current=new Feed(before.data,true); }
+            finally {
+                if (conn!=null) conn.disconnect();
+                ScheduleWidget.renderAll(app);
+            }
+        });
+        return pending;
+    }
+}

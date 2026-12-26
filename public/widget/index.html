@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f6f0">
+  <title>Widget Lịch học hôm nay · Nông Lâm</title>
+  <meta name="description" content="Đưa lịch Khóa 43 và các lớp 10A10–10A14 lên màn hình chính Android hoặc iPhone/iPad.">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/fonts.css">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="./setup.css">
+</head>
+<body>
+  <header class="widget-header"><div class="widget-shell widget-top"><a href="../" class="widget-brand"><img src="../assets/logo.svg" width="39" height="39" alt=""><span><strong>Lịch học Nông Lâm</strong><small>KHÓA 43 &amp; KHỐI 10</small></span></a><a href="../" class="widget-back">← <span>Về lịch học</span></a></div></header>
+  <main class="widget-shell">
+    <section class="widget-hero" aria-labelledby="setup-title">
+      <svg class="hero-orbit" width="415" height="310" viewBox="0 0 415 310" aria-hidden="true"><g fill="none" stroke="currentColor"><path d="M413 34C277 26 142 159 158 310M413 72C303 49 186 170 198 310M413 111C338 83 218 200 236 310M413 151C341 124 265 213 275 310M413 192C370 167 292 234 312 310"/></g></svg>
+      <div class="widget-intro"><span class="widget-eyebrow"><i></i> MÀN HÌNH CHÍNH</span><h1 id="setup-title">Lịch học hôm nay</h1><p>Xem lịch của hai lớp (hoặc chỉ Khóa 43) ngay trên màn hình chính. Chạm widget để mở lịch đầy đủ.</p></div>
+      <div class="mock-scene" aria-label="Xem trước widget lịch học">
+        <div class="mock-card" id="live-preview-card">
+          <div class="mock-head"><strong>LỊCH HÔM NAY</strong><span id="preview-date">T2 · 28/12</span></div>
+          <b id="preview-pair">43K + 10A10</b>
+          <small id="preview-sub">Giờ Việt Nam · Minh họa</small>
+          <div id="preview-rows">
+            <span class="mock-row k-row"><b>43K</b><span>Kỹ năng giao tiếp</span><small>S · 2–6 · P.08</small></span>
+            <span class="mock-row g-row"><b>10A10</b><span>Toán</span><small>C · 2–3</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="widget-surface pairing" aria-labelledby="pair-title">
+      <div class="step-intro"><div class="step-number">01</div><div><h2 id="pair-title">Chọn lớp cho widget</h2><p id="pair-hint">Nếu đã lưu lớp trên web, tên lớp hiện sẵn ở đây.</p></div></div>
+      <div class="pair-grid">
+        <label for="pair-k43"><span>Khóa 43 <small>Nông Lâm</small></span><select id="pair-k43"><option value="">Chọn lớp</option></select></label>
+        <label for="pair-grade"><span>Khối 10 <small>10A10–10A14</small></span><select id="pair-grade"><option value="">Chọn lớp</option><option value="ONLY_K43">Chỉ xem Khóa 43</option></select></label>
+        <div class="pair-transfer"><label for="pair-code">Mã thiết lập</label><div><input id="pair-code" type="text" readonly placeholder="Chọn lớp ở trên" autocomplete="off" spellcheck="false"><button type="button" id="copy-pair" class="button" disabled>Sao chép</button></div></div>
+      </div>
+      <p id="pair-status" class="pair-status" aria-live="polite">Mã chỉ chứa tên lớp đã chọn. Không cần đăng nhập.</p>
+    </section>
+    <section class="widget-install" aria-labelledby="install-title">
+      <div class="step-intro"><div class="step-number">02</div><div><h2 id="install-title">Thêm widget lên điện thoại</h2><p>Chọn đúng cách cài cho thiết bị của bạn.</p></div></div>
+      <div class="platform-grid">
+        <article class="widget-surface platform-card" aria-labelledby="android-title">
+          <div class="platform-head"><div class="platform-icon android-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 8-2-3m12 3 2-3M4 17v-1a8 8 0 0 1 16 0v1Z"/><path d="M9 13h.01M15 13h.01"/></svg></div><div><h3 id="android-title">Android</h3><p>Widget gốc · Android 8 trở lên</p></div></div>
+          <ol><li>Tải bộ cài APK bên dưới và mở tệp để cài. Android có thể hỏi cho phép cài từ trình duyệt.</li><li>Mở <strong>Widget Lịch học</strong>, chọn lớp và bấm <strong>Lưu thiết lập</strong> (hoặc bấm nút chuyển nhanh bên dưới sau khi cài xong).</li><li>Bấm <strong>Thêm vào màn hình chính</strong>. Hoặc nhấn giữ màn hình chính → <strong>Widget / Tiện ích → Lịch học hôm nay</strong>.</li></ol>
+          <a class="button platform-primary" href="./lich-hoc-widget-android.apk" download>Tải bộ cài Android ↓</a>
+          <a class="platform-secondary" id="send-android" hidden>Mở Widget Lịch học với lớp đã chọn ↗</a>
+          <details class="manual-script android-tip"><summary>Máy Xiaomi / Redmi / HyperOS không tự hiện widget?</summary><p>Trên Xiaomi/MIUI, hãy nhấn giữ khoảng trống màn hình chính → <strong>Tiện ích</strong> → kéo xuống cuối chọn <strong>Tiện ích Android</strong> → chọn <strong>Lịch học hôm nay</strong> (hoặc bật quyền <em>Lối tắt trên Màn hình chính</em> trong phần Thông tin ứng dụng).</p></details>
+        </article>
+        <article class="widget-surface platform-card" aria-labelledby="ios-title">
+          <div class="platform-head"><div class="platform-icon ios-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 6h4m-3 12h2"/></svg></div><div><h3 id="ios-title">iPhone / iPad</h3><p>Qua Scriptable · iOS/iPadOS 15.5+</p></div></div>
+          <ol><li><a href="https://apps.apple.com/vn/app/scriptable/id1405459188" rel="noopener noreferrer"><strong>Cài Scriptable</strong></a> miễn phí. Tải tệp widget ở dưới, mở trong <strong>Tệp → Chia sẻ → Scriptable</strong>.</li><li>Trong Scriptable, chạy <strong>Lịch học hôm nay</strong> và chọn lớp hoặc dán mã thiết lập.</li><li>Nhấn giữ màn hình chính → <strong>Thêm tiện ích → Scriptable</strong>. Chọn cỡ vừa, rồi <strong>Sửa tiện ích → Script → Lịch học hôm nay</strong>.</li></ol>
+          <a class="button platform-primary" href="./lich-hoc-hom-nay.scriptable" download>Tải widget cho Scriptable ↓</a>
+          <a class="platform-secondary" id="send-ios" hidden>Mở Scriptable với lớp đã chọn ↗</a>
+          <details class="manual-script"><summary>Không thấy Scriptable trong menu Chia sẻ?</summary><p>Sao chép mã script, tạo một script mới trong Scriptable, dán và đặt tên <strong>Lịch học hôm nay</strong>. Sau đó chạy và chọn lớp.</p><button type="button" class="copy-script" id="copy-script">Sao chép script</button> <a href="./lich-hoc-hom-nay.js" rel="noopener noreferrer">Xem tệp mã ↗</a></details>
+        </article>
+      </div>
+    </section>
+    <aside class="refresh-note" aria-label="Cập nhật widget"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div><strong>Lịch tự cập nhật, ngay cả khi đóng web</strong><p>Widget dùng cùng dữ liệu với web, chỉ lấy lịch Khối 10 của 10A10–10A14. Giờ làm mới trên màn hình chính do Android/iOS quyết định (trên Android có nút làm mới nhanh ngay góc phải widget). Nếu mất mạng, widget hiện bản lưu đúng ngày, không lấy lịch ngày khác thay thế.</p></div></aside>
+    <footer class="widget-footer"><span>Công cụ tra cứu độc lập · Giờ Việt Nam (UTC+7)</span><a href="../">Mở lịch học đầy đủ ↗</a></footer>
+  </main>
+  <script type="module" src="./setup.mjs"></script>
+</body>
+</html>

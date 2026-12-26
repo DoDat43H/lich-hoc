@@ -7,6 +7,7 @@ import { addDays, daysBetween, monday, todayVN, validDate } from '../public/cale
 import { readPublication } from '../public/published.mjs';
 import { emptyGrade10, grade10Codes, readGrade10 } from '../public/grade10.mjs';
 import { syncGrade10 } from '../lib/vietschool.mjs';
+import { makeWidgetFeed } from '../lib/widget-feed.mjs';
 import { registerAnchor, retrieveWeek } from '../lib/portal.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -111,6 +112,7 @@ export async function writeStaticSite(destination, publication) {
   await writeFile(join(destination,'data','published-schedules.json'),JSON.stringify(publication));
   await writeFile(join(destination,'data','initial-schedules.json'),JSON.stringify(publication.weeks));
   await writeFile(join(destination,'data','initial-grade10.json'),JSON.stringify(publication.grade10 ?? emptyGrade10()));
+  await writeFile(join(destination,'data','widget-v1.json'),JSON.stringify(makeWidgetFeed(publication)));
   // Bump the service worker shell only when its application code changes, not for every fetch of the timetable.
   const hash = createHash('sha256');
   for (const file of ['index.html','app.mjs','published.mjs','calendar.mjs','grade10.mjs','styles.css','manifest.webmanifest','sw.js','assets/fern.webp','assets/fonts.css','assets/logo.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png','assets/apple-touch-icon.png']) {
@@ -118,7 +120,7 @@ export async function writeStaticSite(destination, publication) {
   }
   const swPath = join(destination,'sw.js');
   const sw = await readFile(swPath,'utf8');
-  await writeFile(swPath,sw.replace('preview-v5',`pages-${hash.digest('hex').slice(0,12)}`));
+  await writeFile(swPath,sw.replace('preview-v6',`pages-${hash.digest('hex').slice(0,12)}`));
 }
 
 async function main() {

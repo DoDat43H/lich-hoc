@@ -1,6 +1,6 @@
 const scopeURL = new URL(self.registration.scope);
 const keyPrefix = `nonglam-k43:${scopeURL.pathname}:`;
-const VERSION = `${keyPrefix}preview-v5`;
+const VERSION = `${keyPrefix}preview-v6`;
 const CORE = ['.', 'styles.css', 'app.mjs', 'calendar.mjs', 'published.mjs', 'grade10.mjs', 'manifest.webmanifest', 'data/initial-schedules.json', 'data/initial-grade10.json', 'assets/fern.webp', 'assets/logo.svg', 'assets/fonts.css', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable.png', 'assets/apple-touch-icon.png',
   ...['400', '500', '600', '700', '800'].flatMap(w => ['latin', 'latin-ext', 'vietnamese'].map(s => `assets/fonts/be-vietnam-pro-${w}-${s}.woff2`)),
   ...['latin', 'latin-ext', 'vietnamese'].map(s => `assets/fonts/manrope-400-800-${s}.woff2`)
@@ -19,7 +19,8 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.origin !== scopeURL.origin || !url.pathname.startsWith(scopeURL.pathname)) return;
   // Never serve a published/API schedule from the shell cache as if it were the latest source check.
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).catch(() => caches.open(VERSION).then(cache => cache.match(scopeURL.href))));
+    const index = url.pathname === scopeURL.pathname || url.pathname === new URL('index.html',scopeURL).pathname;
+    if (index) event.respondWith(fetch(event.request).catch(() => caches.open(VERSION).then(cache => cache.match(scopeURL.href))));
   } else if (NETWORK_FIRST.has(url.href)) {
     event.respondWith(fetch(event.request).then(async response => {
       if (response.ok) {

@@ -7,6 +7,7 @@ import { registerAnchor, retrieveWeek } from './lib/portal.mjs';
 import { createScheduleSync, startBackgroundSync, dailySyncWindow, DAILY_SYNC_TIME } from './lib/sync.mjs';
 import { emptyGrade10, grade10Codes, readGrade10 } from './public/grade10.mjs';
 import { createGrade10Sync } from './lib/vietschool-sync.mjs';
+import { makeWidgetFeed } from './lib/widget-feed.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const cachePath = process.env.SCHEDULE_CACHE_PATH || join(root, 'data', 'schedule-cache.json');
@@ -91,6 +92,14 @@ app.get('/api/grade10', async (req,res) => {
   return res.json(req.query.check === '0' ? gradeSync.statusOf() : await gradeSync.update({ force:req.query.refresh === '1' }));
 });
 app.get('/api/classes', (_req, res) => res.json({ cohort:'K43', classes:CLASS_IDS, grade10:grade10Codes(gradeSync.statusOf(),todayVN()), timezone:TIME_ZONE }));
+app.get('/data/widget-v1.json', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const today = todayVN();
+  const weeks = [...cache.values()].sort((a,b) => a.start.localeCompare(b.start));
+  const attempts = Object.fromEntries(weeks.map(w => [w.start, 'fresh']));
+  const checkedAt = weeks.reduce((max, w) => (w.updatedAt > max ? w.updatedAt : max), '') || new Date().toISOString();
+  return res.json(makeWidgetFeed({ version:1, date:today, checkedAt, attempts, weeks, grade10:gradeSync.statusOf() }));
+});
 app.get('/api/health', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   const window = dailySyncWindow();
