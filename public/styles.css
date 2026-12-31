@@ -21,6 +21,118 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
+html.dark {
+  color-scheme: dark;
+  --bg: #0d1411;
+  --surface: #14201a;
+  --white: #14201a;
+  --text: #eaf4ed;
+  --muted: #a3b8ab;
+  --faint: #7c9485;
+  --line: #24382c;
+  --green: #4cd098;
+  --green-dark: #38b880;
+  --green-soft: #1a3326;
+  --green-light: #20402f;
+  --lime: #cfe79d;
+}
+html.dark body { background: var(--bg); color: var(--text); }
+html.dark .topbar { background: #111c16; border-bottom-color: var(--line); }
+html.dark .nav-item:hover { color: var(--green); background: #1a2c22; }
+html.dark .nav-item.is-current { color: var(--green); background: #1c3327; }
+html.dark .install-button { background: #16261e; color: var(--green); border-color: #2a4435; }
+html.dark .install-button:hover { background: #1f3529; border-color: #3a5c47; }
+html.dark .icon-button { background: #16261e; border-color: var(--line); color: var(--green); }
+html.dark .icon-button:not(:disabled):hover { background: #203629; border-color: #345441; }
+html.dark .surface { box-shadow: 0 2px 8px #0004, 0 0 0 1px #ffffff05 inset; }
+html.dark .square-icon { background: #1c3327; color: var(--green); }
+html.dark .class-button { background: #182b21; border-color: #2a4435; color: var(--green); }
+html.dark .class-button:hover { background: #20382b; }
+html.dark .class-popover { background: #16261e; border-color: #2a4435; box-shadow: 0 12px 32px #0008; }
+html.dark .class-option { background: #1a2c22; border-color: #263d30; color: var(--text); }
+html.dark .class-option:hover { background: #223a2c; }
+html.dark .class-option.is-picked { border-color: #3a6b4f; background: #1f3d2c; color: var(--green); }
+html.dark .class-group[data-source='grade10'] { --source-ink: #7cc4e8; --source-bg: #162c38; --source-border: #264658; }
+html.dark .class-group[data-source='grade10'] .class-button:hover { background: #1d3848; }
+html.dark .class-group[data-source='grade10'] .class-option { background: #152630; border-color: #223c4a; }
+html.dark .class-group[data-source='grade10'] .class-option:hover { background: #1c3442; }
+html.dark .class-group[data-source='grade10'] .class-option.is-picked { border-color: #3a6d88; background: #1b384a; color: var(--source-ink); }
+html.dark .class-clear { color: #7cc4e8; background: #152630; border-color: #264658; }
+html.dark .class-clear:hover { background: #1c3442; }
+html.dark .day-button:hover { background: #1a2c22; }
+html.dark .day-button.is-selected:not(.is-today) { border-color: #345441; background: #1c3024; }
+html.dark .day-button.is-today { border-color: #2a4a36; background: #1a3326; color: var(--green); }
+html.dark .day-button.is-today.is-selected { border-color: #3a6b4f; background: #20402f; }
+html.dark .day-button .day-short { background: #1c2c23; color: var(--faint); }
+html.dark .day-button.is-today .day-short { background: var(--green); color: #0d1411; }
+html.dark .day-button.is-selected:not(.is-today) .day-short { background: #223d2d; color: var(--green); }
+html.dark .day-meta.is-current { background: #22422f; color: #a3e8c2; }
+html.dark .daily-head { background: #16261e; border-bottom-color: var(--line); }
+html.dark .daily-panel[data-today='true'] .daily-head { background: #1a3024; border-bottom-color: #284434; }
+html.dark .daily-panel[data-today='true'] .daily-icon { color: #0d1411; background: var(--green); }
+html.dark .today-badge { border-color: #2e523b; background: #1c3828; color: #a3e8c2; }
+html.dark .today-badge i { background: var(--green); }
+html.dark .back-today { background: #16261e; border-color: #2a4435; color: var(--green); }
+html.dark .back-today:hover { background: #203629; }
+html.dark .lesson-card { background: #16261e; border-color: #243a2c; border-left-color: #3a7a54; }
+html.dark .lesson-card[data-kind='exam'] { background: #262014; border-color: #3d321c; border-left-color: #b89040; }
+html.dark .lesson-card[data-kind='off'] { background: #1a221d; border-color: #28332c; border-left-color: #5c6e62; }
+html.dark .lesson-card[data-today='true']:not([data-kind='exam']):not([data-kind='off']) { background: #1a3326; border-color: #284a36; border-left-color: var(--green); }
+html.dark .lesson-icon { background: #1f3829; }
+html.dark .lesson-card[data-kind='exam'] .lesson-icon { background: #382d18; color: #e0b85c; }
+html.dark .lesson-details { color: var(--muted); }
+html.dark .lesson-tags span { background: #1f3528; color: #a3e8c2; }
+html.dark .lesson-tags span.exam-tag { background: #3d3016; color: #f0ce78; }
+html.dark .lesson-card[data-source='grade10']:not([data-kind='exam']):not([data-kind='off']) { background: #142630; border-color: #223e4c; border-left-color: #4a8eb0; }
+html.dark .lesson-card[data-source='grade10'][data-today='true']:not([data-kind='exam']):not([data-kind='off']) { background: #183242; border-color: #284e64; border-left-color: #6cc0e8; }
+html.dark .lesson-card[data-source='grade10']:not([data-kind='exam']) .lesson-icon { color: #7cc4e8; background: #1c3a4c; }
+html.dark .lesson-card[data-source='grade10'] .lesson-tags span:not(.exam-tag):not(.source-badge) { color: #8ad0f0; background: #1c3848; }
+html.dark .source-badge { background: #1f3d2c; color: #a3e8c2; }
+html.dark [data-source='grade10'] .source-badge { color: #8ad0f0; background: #1c3848; }
+html.dark .source-tile { background: #16261e; border-color: #243a2c; }
+html.dark .source-tile[data-source='grade10'] { background: #142630; border-color: #223e4c; }
+html.dark .source-tile p { color: var(--muted); }
+html.dark .source-tile small { color: var(--faint); }
+html.dark .source-tile:is([data-status='cached'],[data-status='unavailable'],[data-status='not-published']) p { color: #e8c47c; }
+html.dark .grade-date-note { border-top-color: var(--line); color: var(--faint); }
+html.dark .notice { background: #262014; border-color: #3d321c; color: #e8c47c; }
+html.dark .upcoming { background: #16261e; border-color: #243a2c; }
+html.dark .upcoming:hover { background: #1c3024; border-color: #345441; }
+html.dark .upcoming strong { color: var(--text); }
+html.dark .empty-state p strong { color: var(--text); }
+html.dark .empty-action { background: #16261e; border-color: #2a4435; color: var(--green); }
+html.dark .empty-action:hover { background: #203629; border-color: #3a5c47; }
+html.dark .hours { background: #14201a; }
+html.dark .hour-block b { color: var(--text); }
+html.dark .modal { background: #14201a; border-color: #2a4435; box-shadow: 0 20px 74px #000a; }
+html.dark .platform { background: #1a2c22; }
+html.dark .installed-info { background: #1a3326; }
+html.dark .toast { background: #1c3828; border-color: #2e523b; color: #a3e8c2; }
+html.dark .combined-hint { color: var(--muted); }
+html.dark .widget-link { color: var(--green); }
+
+/* Theme toggle & Today/Tomorrow segmented control */
+.theme-toggle { display: grid; place-items: center; width: 38px; height: 38px; flex: none; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); transition: background .16s ease, color .16s ease, border-color .16s ease; }
+.theme-toggle:hover { color: var(--green); background: var(--green-soft); border-color: var(--green-light); }
+.theme-toggle .icon { width: 18px; height: 18px; }
+.day-toggle { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
+.day-toggle-btn { min-height: 28px; padding: 0 10px; border: none; border-radius: 7px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; white-space: nowrap; transition: background .15s ease, color .15s ease, box-shadow .15s ease; }
+.day-toggle-btn:hover { color: var(--green); }
+.day-toggle-btn.is-active { background: var(--surface); color: var(--green); box-shadow: 0 1px 3px #00000014; font-weight: 800; }
+html.dark .day-toggle-btn.is-active { background: #203629; color: var(--green); box-shadow: 0 1px 4px #0006; }
+.tomorrow-badge { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 9px; border: 1px solid #c8dcf0; border-radius: 6px; background: #e4f0fa; color: #24566e; font-size: 9px; line-height: 1; font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
+html.dark .tomorrow-badge { border-color: #2a4c64; background: #183242; color: #8ad0f0; }
+.tomorrow-badge i { width: 5px; height: 5px; border-radius: 50%; background: #407e96; }
+html.dark .tomorrow-badge i { background: #6cc0e8; }
+@media (max-width: 760px) {
+  .theme-toggle { width: 37px; height: 37px; border-radius: 9px; }
+  .day-toggle { padding: 2px; }
+  .day-toggle-btn { min-height: 26px; padding: 0 8px; font-size: 10.5px; }
+}
+@media (max-width: 550px) {
+  .daily-head { flex-wrap: wrap; }
+  .day-actions { width: 100%; margin-left: 0; justify-content: space-between; margin-top: 4px; }
+}
 * { box-sizing: border-box; }
 body { margin: 0; color: var(--text); background: var(--bg); }
 button, a { -webkit-tap-highlight-color: transparent; }

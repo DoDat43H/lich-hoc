@@ -12,16 +12,28 @@
   <link rel="stylesheet" href="./setup.css">
 </head>
 <body>
-  <header class="widget-header"><div class="widget-shell widget-top"><a href="../" class="widget-brand"><img src="../assets/logo.svg" width="39" height="39" alt=""><span><strong>Lịch học Nông Lâm</strong><small>KHÓA 43 &amp; KHỐI 10</small></span></a><a href="../" class="widget-back">← <span>Về lịch học</span></a></div></header>
+  <header class="widget-header">
+    <div class="widget-shell widget-top">
+      <a href="../" class="widget-brand"><img src="../assets/logo.svg" width="39" height="39" alt=""><span><strong>Lịch học Nông Lâm</strong><small>KHÓA 43 &amp; KHỐI 10</small></span></a>
+      <div class="widget-top-actions">
+        <button type="button" class="widget-theme-toggle" id="widget-theme-toggle" aria-label="Đổi giao diện Sáng / Tối" title="Đổi giao diện Sáng / Tối"><svg id="widget-theme-icon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+        <a href="../" class="widget-back">← <span>Về lịch học</span></a>
+      </div>
+    </div>
+  </header>
   <main class="widget-shell">
     <section class="widget-hero" aria-labelledby="setup-title">
       <svg class="hero-orbit" width="415" height="310" viewBox="0 0 415 310" aria-hidden="true"><g fill="none" stroke="currentColor"><path d="M413 34C277 26 142 159 158 310M413 72C303 49 186 170 198 310M413 111C338 83 218 200 236 310M413 151C341 124 265 213 275 310M413 192C370 167 292 234 312 310"/></g></svg>
       <div class="widget-intro"><span class="widget-eyebrow"><i></i> MÀN HÌNH CHÍNH</span><h1 id="setup-title">Lịch học hôm nay</h1><p>Xem lịch của hai lớp (hoặc chỉ Khóa 43) ngay trên màn hình chính. Chạm widget để mở lịch đầy đủ.</p></div>
       <div class="mock-scene" aria-label="Xem trước widget lịch học">
+        <div class="preview-day-toggle" role="group" aria-label="Chọn ngày xem trước">
+          <button type="button" class="preview-day-btn is-active" data-preview-day="today" aria-pressed="true">Hôm nay</button>
+          <button type="button" class="preview-day-btn" data-preview-day="tomorrow" aria-pressed="false">Ngày mai</button>
+        </div>
         <div class="mock-card" id="live-preview-card">
-          <div class="mock-head"><strong>LỊCH HÔM NAY</strong><span id="preview-date">T2 · 28/12</span></div>
+          <div class="mock-head"><strong id="preview-heading">LỊCH HÔM NAY</strong><span id="preview-date">T2 · 28/12</span></div>
           <b id="preview-pair">43K + 10A10</b>
-          <small id="preview-sub">Giờ Việt Nam · Minh họa</small>
+          <small id="preview-sub">Giờ Việt Nam · Hôm nay</small>
           <div id="preview-rows">
             <span class="mock-row k-row"><b>43K</b><span>Kỹ năng giao tiếp</span><small>S · 2–6 · P.08</small></span>
             <span class="mock-row g-row"><b>10A10</b><span>Toán</span><small>C · 2–3</small></span>

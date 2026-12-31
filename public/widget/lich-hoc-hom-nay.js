@@ -8,18 +8,31 @@ const VN_OFFSET = 7 * 3600000;
 const DATA = OPTIONS.baseURL + 'data/widget-v1.json';
 const WEB_SETUP = OPTIONS.baseURL + 'widget/';
 const PAIR_KEY = 'vn.lichhoc.widget.pair.v1';
+const DAY_KEY = 'vn.lichhoc.widget.day.v1';
 const C = {
   surface:'#F3F8EF', ink:'#153B2B', muted:'#526B5D', green:'#256247',
   kBg:'#E3EFDC', kInk:'#245538', gBg:'#DFEEF5', gInk:'#22576D', warn:'#72522A'
 };
 
 function parsePair(raw) {
-  if (typeof raw !== 'string' || raw.length > 40) return null;
-  const trimmed = raw.trim().toUpperCase();
+  if (typeof raw !== 'string' || raw.length > 60) return null;
+  const trimmed = raw.trim().toUpperCase().replace(/[&?]DAY=TOMORROW/g,'').replace(/\|TOMORROW/g,'');
   if (!trimmed) return null;
   const p = trimmed.split(/\s*[+|,]\s*/);
   if (p.length === 1 && OPTIONS.k43.includes(p[0])) return [p[0]];
   return p.length === 2 && OPTIONS.k43.includes(p[0]) && OPTIONS.grade10.includes(p[1]) ? p : null;
+}
+function getSavedDay() {
+  try { return Keychain.contains(DAY_KEY) && Keychain.get(DAY_KEY) === 'tomorrow' ? 'tomorrow' : 'today'; }
+  catch { return 'today'; }
+}
+function saveDay(mode) {
+  try { Keychain.set(DAY_KEY, mode === 'tomorrow' ? 'tomorrow' : 'today'); } catch { /* restricted */ }
+}
+function parseParamDay() {
+  if (args.queryParameters && args.queryParameters.day === 'tomorrow') return 'tomorrow';
+  if (typeof args.widgetParameter === 'string' && /day=tomorrow|\|tomorrow/i.test(args.widgetParameter)) return 'tomorrow';
+  return getSavedDay();
 }
 const dayVN = (time = Date.now()) => new Date(time + VN_OFFSET).toISOString().slice(0,10);
 const todayLabel = date => `${['CN','T2','T3','T4','T5','T6','T7'][new Date(`${date}T00:00:00Z`).getUTCDay()]} · ${date.slice(8,10)}/${date.slice(5,7)}`;
@@ -89,24 +102,26 @@ function getDay(feed,pair,date) {
   lines.sort((a,b)=>a.shift-b.shift || a.grade-b.grade || (a.from||100)-(b.from||100));
   return { states, lines };
 }
-function summarize(pair,day,offline) {
+function summarize(pair,day,offline,dayMode) {
   if (!pair) return 'Chưa chọn đủ hai lớp';
+  const label = dayMode === 'tomorrow' ? 'ngày mai' : 'hôm nay';
   const missing=day.states.map((s,i)=>known(s) ? '' : pair[i]).filter(Boolean);
   const cache=offline || day.states.includes('cached');
   if (pair.length===1) {
-    if (missing.length===1) return `${pair[0]} chưa có lịch${cache ? ' · Bản lưu' : ''}`;
-    return cache ? 'Đang xem bản lưu · Giờ VN' : 'Chỉ xem Khóa 43 · Giờ VN';
+    if (missing.length===1) return `${pair[0]} chưa có lịch ${label}${cache ? ' · Bản lưu' : ''}`;
+    return cache ? `Đang xem bản lưu · ${dayMode==='tomorrow'?'Ngày mai':'Giờ VN'}` : `Chỉ xem Khóa 43 · ${dayMode==='tomorrow'?'Ngày mai':'Giờ VN'}`;
   }
   if (missing.length===2) return 'Chưa có lịch của cả hai lớp';
-  if (missing.length===1) return `${missing[0]} chưa có lịch${cache ? ' · Bản lưu' : ''}`;
-  return cache ? 'Đang xem bản lưu · Giờ VN' : 'Theo giờ Việt Nam';
+  if (missing.length===1) return `${missing[0]} chưa có lịch ${label}${cache ? ' · Bản lưu' : ''}`;
+  return cache ? `Đang xem bản lưu · ${dayMode==='tomorrow'?'Ngày mai':'Giờ VN'}` : `Theo giờ Việt Nam · ${dayMode==='tomorrow'?'Ngày mai':'Hôm nay'}`;
 }
-function emptyLine(pair,day) {
+function emptyLine(pair,day,dayMode) {
   if (!pair) return 'Mở script để chọn và lưu lớp.';
+  const label = dayMode === 'tomorrow' ? 'ngày mai' : 'hôm nay';
   const count=day.states.filter(known).length;
   if (!count) return 'Chưa có dữ liệu cho ngày này.';
-  if (pair.length===2 && count===1) return 'Lớp có dữ liệu không ghi tiết hôm nay.';
-  return 'Không có tiết học trong lịch hôm nay.';
+  if (pair.length===2 && count===1) return `Lớp có dữ liệu không ghi tiết ${label}.`;
+  return `Không có tiết học trong lịch ${label}.`;
 }
 function text(host,value,size,color,bold=false,lines=1) {
   const item=host.addText(value);
@@ -114,17 +129,19 @@ function text(host,value,size,color,bold=false,lines=1) {
   item.textColor=new Color(color); item.lineLimit=lines; item.minimumScaleFactor=0.8;
   return item;
 }
-function draw(pair, result, family) {
-  const date=dayVN(), day=getDay(result.data,pair,date);
+function draw(pair, result, family, dayMode = getSavedDay()) {
+  const date = dayMode === 'tomorrow' ? dayVN(Date.now() + DAY_MS) : dayVN();
+  const day=getDay(result.data,pair,date);
   const small=family==='small';
   const big=family==='large' || family==='extraLarge';
   const widget=new ListWidget();
   widget.backgroundColor=new Color(C.surface);
   widget.setPadding(small?11:12,small?11:13,9,small?11:13);
   widget.refreshAfterDate=nextReview(result.offline);
-  widget.url=pair ? OPTIONS.baseURL+'#widget='+pair.join('+') : WEB_SETUP;
+  widget.url=pair ? OPTIONS.baseURL+'#widget='+pair.join('+')+(dayMode==='tomorrow'?'&day=tomorrow':'') : WEB_SETUP;
   const head=widget.addStack(); head.centerAlignContent();
-  text(head,small?'LỊCH HỌC':'LỊCH HÔM NAY',small?10:12,C.green,true);
+  const title = small ? (dayMode==='tomorrow'?'NGÀY MAI':'LỊCH HỌC') : (dayMode==='tomorrow'?'LỊCH NGÀY MAI':'LỊCH HÔM NAY');
+  text(head,title,small?10:12,C.green,true);
   head.addSpacer(6); head.addSpacer();
   text(head,todayLabel(date),small?9:10,C.muted,true);
   if(pair) {
@@ -132,11 +149,11 @@ function draw(pair, result, family) {
     text(widget,pair.join(' + '),small?11:13,C.ink,true);
   }
   widget.addSpacer(4);
-  text(widget,summarize(pair,day,result.offline),small?9:10,result.offline?C.warn:C.muted,false,small?2:1);
+  text(widget,summarize(pair,day,result.offline,dayMode),small?9:10,result.offline?C.warn:C.muted,false,small?2:1);
   widget.addSpacer(5);
   const max=small?3:big?9:3;
   if (!day.lines.length) {
-    widget.addSpacer(); text(widget,emptyLine(pair,day),small?12:13,C.ink,true,3); widget.addSpacer();
+    widget.addSpacer(); text(widget,emptyLine(pair,day,dayMode),small?12:13,C.ink,true,3); widget.addSpacer();
   } else {
     const shown=day.lines.slice(0,max);
     if (pair && pair.length===2 && max>=2 && shown.every(x=>!x.grade)) {
@@ -165,44 +182,53 @@ async function chooseClass(title,values) {
   const picker=new Alert(); picker.title=title; values.forEach(code=>picker.addAction(code)); picker.addCancelAction('Huỷ');
   const picked=await picker.presentSheet(); return picked<0 ? null : values[picked];
 }
-async function saveAndPreview(pair) {
-  try { savePair(pair); }
+async function saveAndPreview(pair, dayMode = getSavedDay()) {
+  try { savePair(pair); saveDay(dayMode); }
   catch { const a=new Alert(); a.title='Không lưu được lớp'; a.message='Vui lòng mở Scriptable rồi thử lại.'; a.addAction('OK'); await a.presentAlert(); return; }
-  const w=draw(pair,await loadFeed(),'medium'); Script.setWidget(w); await w.presentMedium();
+  const w=draw(pair,await loadFeed(),'medium',dayMode); Script.setWidget(w); await w.presentMedium();
 }
 async function runInApp() {
   const paramPair=parsePair(args.queryParameters && args.queryParameters.pair);
+  const paramDay=(args.queryParameters && args.queryParameters.day === 'tomorrow') ? 'tomorrow' : getSavedDay();
   if (paramPair) {
-    const confirm=new Alert(); confirm.title='Lưu lớp cho widget?'; confirm.message=paramPair.join(' + ');
+    const confirm=new Alert(); confirm.title='Lưu lớp cho widget?'; confirm.message=`${paramPair.join(' + ')} · ${paramDay==='tomorrow'?'Ngày mai':'Hôm nay'}`;
     confirm.addAction('Lưu và xem trước'); confirm.addCancelAction('Huỷ');
-    if (await confirm.presentAlert()===0) await saveAndPreview(paramPair);
+    if (await confirm.presentAlert()===0) await saveAndPreview(paramPair, paramDay);
     return;
   }
-  const prev=getSavedPair(), menu=new Alert();
-  menu.title='Widget Lịch học'; menu.message=prev ? `Đã lưu ${prev.join(' + ')}` : 'Chọn lớp Khóa 43 và Khối 10 (hoặc chỉ Khóa 43).';
+  const prev=getSavedPair(), curDay=getSavedDay(), menu=new Alert();
+  menu.title='Widget Lịch học';
+  menu.message=prev ? `Đã lưu ${prev.join(' + ')} · ${curDay==='tomorrow'?'Ngày mai':'Hôm nay'}` : 'Chọn lớp Khóa 43 và Khối 10 (hoặc chỉ Khóa 43).';
   menu.addAction('Chọn lớp'); menu.addAction('Dán mã thiết lập');
+  menu.addAction(curDay==='tomorrow' ? 'Đổi sang xem Hôm nay' : 'Đổi sang xem Ngày mai');
   if (prev) menu.addAction('Xem trước và cập nhật');
   menu.addCancelAction('Đóng');
   const action=await menu.presentSheet();
   if (action===0) {
     const k=await chooseClass('Chọn lớp Khóa 43',OPTIONS.k43); if (!k) return;
     const g=await chooseClass('Chọn lớp Khối 10',['Chỉ xem Khóa 43',...OPTIONS.grade10]); if (!g) return;
-    await saveAndPreview(g==='Chỉ xem Khóa 43' ? [k] : [k,g]);
+    await saveAndPreview(g==='Chỉ xem Khóa 43' ? [k] : [k,g], curDay);
   } else if(action===1) {
     const entry=new Alert(); entry.title='Nhập mã thiết lập'; entry.message='Ví dụ: 43H+10A12 hoặc 43H';
     entry.addTextField('43H+10A12',''); entry.addAction('Lưu'); entry.addCancelAction('Huỷ');
     if (await entry.presentAlert()!==0) return;
     const pair=parsePair(entry.textFieldValue(0));
-    if (pair) await saveAndPreview(pair);
+    if (pair) await saveAndPreview(pair, curDay);
     else { const wrong=new Alert(); wrong.title='Mã chưa đúng'; wrong.message='Dùng lớp Khóa 43 (ví dụ 43H) hoặc ghép với 10A10–10A14 (ví dụ 43H+10A12).'; wrong.addAction('OK'); await wrong.presentAlert(); }
-  } else if(action===2 && prev) {
-    const w=draw(prev,await loadFeed(),'medium'); Script.setWidget(w); await w.presentMedium();
+  } else if(action===2) {
+    const nextDay = curDay === 'tomorrow' ? 'today' : 'tomorrow';
+    saveDay(nextDay);
+    if (prev) await saveAndPreview(prev, nextDay);
+    else { const a=new Alert(); a.title='Đã đổi ngày xem'; a.message=`Widget sẽ hiển thị lịch ${nextDay==='tomorrow'?'Ngày mai':'Hôm nay'}.`; a.addAction('OK'); await a.presentAlert(); }
+  } else if(action===3 && prev) {
+    const w=draw(prev,await loadFeed(),'medium',curDay); Script.setWidget(w); await w.presentMedium();
   }
 }
 if (config.runsInWidget) {
   const pair=parsePair(args.widgetParameter) || getSavedPair();
+  const dayMode=parseParamDay();
   const result=pair ? await loadFeed() : {data:null,offline:false};
-  Script.setWidget(draw(pair,result,config.widgetFamily || 'medium'));
+  Script.setWidget(draw(pair,result,config.widgetFamily || 'medium',dayMode));
 } else {
   await runInApp();
 }

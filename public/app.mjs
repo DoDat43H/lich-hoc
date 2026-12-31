@@ -16,6 +16,7 @@ const pickKey = 'nonglam-k43:lop';
 const savedKey = 'nonglam-k43:weeks-v1';
 const gradePickKey = 'nonglam-k43:lop-khoi-10';
 const gradeCacheKey = 'nonglam-k43:grade10-v1';
+const themeKey = 'nonglam-k43:theme';
 const classIds = new Set(CLASS_IDS);
 const weeks = new Map();
 const syncStates = new Map();
@@ -31,12 +32,20 @@ let gradeId = gradePin;
 // A widget tap can open the timetable in a different browser profile. Use its
 // pair for this view only; only a manual class pick changes remembered classes.
 function applyWidgetLink() {
-  if (!location.hash.startsWith('#widget=')) return false;
+  const hash = location.hash;
+  if (!hash.startsWith('#widget=') && hash !== '#tomorrow') return false;
   try {
-    const classes = decodeURIComponent(location.hash.slice(8)).split('+');
-    const [k,g] = classes;
-    if (classes.length === 2 && classIds.has(k) && grade10Code(g)) { classId=k; gradeId=g; chosenK43=true; return true; }
-    if (classes.length === 1 && classIds.has(k)) { classId=k; gradeId=null; chosenK43=true; return true; }
+    const raw = hash.startsWith('#widget=') ? hash.slice(8).split('&')[0] : '';
+    const classes = decodeURIComponent(raw).split(/[+,]/).map(s => s.trim().toUpperCase()).filter(Boolean);
+    const k43 = classes.find(c => classIds.has(c));
+    const g10 = classes.find(c => grade10Code(c));
+    if (k43) { classId = k43; chosenK43 = true; }
+    if (g10) gradeId = g10;
+    else if (classes.length) gradeId = null;
+    if (hash.includes('day=tomorrow') || hash.includes('|tomorrow') || hash === '#tomorrow') {
+      active = addDays(todayVN(), 1);
+    }
+    return true;
   } catch { /* invalid widget link: retain original choices */ }
   return false;
 }
@@ -52,7 +61,36 @@ try {
 } catch { /* stale or unavailable storage */ }
 const combined = () => chosenK43 && !!gradeId;
 let today = todayVN();
+let tomorrow = addDays(today, 1);
 let active = today;
+
+// Theme (Sáng / Tối)
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0d1411' : '#f5f6f0');
+  const use = $('theme-icon-use');
+  if (use) use.setAttribute('href', isDark ? '#i-sun' : '#i-moon');
+  const btn = $('theme-toggle');
+  if (btn) btn.setAttribute('title', isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối');
+}
+function initTheme() {
+  const saved = get(themeKey);
+  const theme = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(theme);
+}
+function toggleTheme() {
+  const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+  put(themeKey, next);
+  applyTheme(next);
+  showToast(next === 'dark' ? 'Đã bật giao diện Tối' : 'Đã bật giao diện Sáng');
+}
+initTheme();
+$('theme-toggle')?.addEventListener('click', toggleTheme);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  if (!get(themeKey)) applyTheme(e.matches ? 'dark' : 'light');
+});
 let toastTimer;
 let installPrompt;
 let lastInteractionSync = 0;
@@ -253,13 +291,21 @@ function renderCombined(week, busy, dateIsToday) {
 }
 function renderDay(week) {
   const isToday = active === today;
+  const isTomorrow = active === tomorrow;
   const key = monday(active);
   const hasResult = syncStates.has(key);
   const busy = fetching.has(key) || (!bootstrapFinished && !week && !hasResult);
   $('daily-panel').dataset.today = isToday;
-  $('day-heading').textContent = isToday ? 'Lịch hôm nay' : `Lịch ${DAY_NAMES[dayIndex(active)].toLowerCase()}`;
+  $('day-heading').textContent = isToday ? 'Lịch hôm nay' : isTomorrow ? 'Lịch ngày mai' : `Lịch ${DAY_NAMES[dayIndex(active)].toLowerCase()}`;
   $('day-caption').textContent = `${DAY_NAMES[dayIndex(active)]}, ${shortDate(active)} · ${combined() ? `${classId} + ${gradeId}` : `${chosenK43 ? 'Lớp' : 'Đang xem lớp'} ${classId}`}`;
-  $('day-actions').innerHTML = isToday ? '<span class="today-badge"><i></i> HÔM NAY</span>' : `<button type="button" class="button back-today" data-action="today">Về hôm nay</button>`;
+  const toggleHtml = `<div class="day-toggle" role="group" aria-label="Chọn ngày xem nhanh">
+    <button type="button" class="day-toggle-btn${isToday ? ' is-active' : ''}" data-action="view-today" aria-pressed="${isToday}">Hôm nay</button>
+    <button type="button" class="day-toggle-btn${isTomorrow ? ' is-active' : ''}" data-action="view-tomorrow" aria-pressed="${isTomorrow}">Ngày mai</button>
+  </div>`;
+  const badgeHtml = isToday ? '<span class="today-badge"><i></i> HÔM NAY</span>'
+    : isTomorrow ? '<span class="tomorrow-badge"><i></i> NGÀY MAI</span>'
+    : `<button type="button" class="button back-today" data-action="today">Về hôm nay</button>`;
+  $('day-actions').innerHTML = `${toggleHtml}${badgeHtml}`;
   if (combined()) { renderCombined(week,busy,isToday); return; }
   if (!week && busy && !isOffline()) {
     dayContent.setAttribute('aria-busy','true');
@@ -391,10 +437,13 @@ function checkToday() {
   const now = todayVN();
   if (now === today) return false;
   const returnToToday = active === today;
+  const returnToTomorrow = active === tomorrow;
   today = now;
+  tomorrow = addDays(today, 1);
   if (returnToToday) active = today;
+  else if (returnToTomorrow) active = tomorrow;
   render();
-  void loadWeek(active, { force: returnToToday });
+  void loadWeek(active, { force: returnToToday || returnToTomorrow });
   return true;
 }
 function openClasses(picker) {
@@ -483,7 +532,8 @@ weekList.addEventListener('keydown', event => {
 $('daily-panel').addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
-  if (button.dataset.action === 'today') { checkToday(); selectDate(today,true); }
+  if (button.dataset.action === 'today' || button.dataset.action === 'view-today') { checkToday(); selectDate(today,true); }
+  if (button.dataset.action === 'view-tomorrow') { checkToday(); selectDate(addDays(today,1),true); }
   if (button.dataset.action === 'upcoming') selectDate(button.dataset.targetDate,true);
   if (button.dataset.action === 'retry') void loadWeek(active, { force:true, announce:true });
 });
@@ -531,7 +581,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
   } });
 }
 
-window.addEventListener('hashchange', () => { if (applyWidgetLink()) { checkToday(); selectDate(today); } });
+window.addEventListener('hashchange', () => { if (applyWidgetLink()) { checkToday(); selectDate(active); } });
 window.addEventListener('online', () => { checkToday(); void loadWeek(active,{ force:true }); });
 window.addEventListener('offline', render);
 function becameVisible() {

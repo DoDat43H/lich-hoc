@@ -33,6 +33,8 @@ final class WidgetStore {
     private static SharedPreferences prefs(Context context) { return context.getSharedPreferences(PREF,Context.MODE_PRIVATE); }
     static ScheduleData.Pair pair(Context context) { return ScheduleData.parsePair(prefs(context).getString("pair", "")); }
     static boolean savePair(Context context,ScheduleData.Pair pair) { return prefs(context).edit().putString("pair",pair.code()).commit(); }
+    static String dayMode(Context context) { return "tomorrow".equals(prefs(context).getString("dayMode", "today")) ? "tomorrow" : "today"; }
+    static boolean saveDayMode(Context context, String mode) { return prefs(context).edit().putString("dayMode", "tomorrow".equals(mode) ? "tomorrow" : "today").commit(); }
     private static AtomicFile file(Context context) { return new AtomicFile(new File(context.getFilesDir(), CACHE)); }
     static Feed read(Context context) {
         Feed known = current;

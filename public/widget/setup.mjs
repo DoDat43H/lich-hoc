@@ -1,11 +1,62 @@
-import { CLASS_IDS, todayVN } from '../calendar.mjs';
+import { CLASS_IDS, todayVN, addDays } from '../calendar.mjs';
 import { GRADE10_CLASS_IDS, grade10Code } from '../grade10.mjs';
 
 const $ = id => document.getElementById(id);
 const k43 = $('pair-k43'), grade = $('pair-grade'), code = $('pair-code');
 const read = key => { try { return localStorage.getItem(key); } catch { return ''; } };
+const write = (key, val) => { try { localStorage.setItem(key, val); } catch { /* restricted */ } };
 const DAYS = ['CN','T2','T3','T4','T5','T6','T7'];
 const SHIFTS = ['morning','afternoon','evening','other'];
+const THEME_KEY = 'nonglam-k43:theme';
+const DAY_KEY = 'nonglam-k43:widget-day';
+
+// Theme (Sáng / Tối)
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.classList.toggle('dark', isDark);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', isDark ? '#0d1411' : '#f5f6f0');
+  const icon = $('widget-theme-icon');
+  if (icon) icon.innerHTML = isDark
+    ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>'
+    : '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>';
+}
+function initTheme() {
+  const saved = read(THEME_KEY);
+  const theme = saved === 'dark' || saved === 'light' ? saved : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(theme);
+}
+initTheme();
+$('widget-theme-toggle')?.addEventListener('click', () => {
+  const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+  write(THEME_KEY, next);
+  applyTheme(next);
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+  if (!read(THEME_KEY)) applyTheme(e.matches ? 'dark' : 'light');
+});
+
+// Day mode (Hôm nay / Ngày mai)
+let dayMode = read(DAY_KEY) === 'tomorrow' ? 'tomorrow' : 'today';
+function setDayMode(mode) {
+  dayMode = mode === 'tomorrow' ? 'tomorrow' : 'today';
+  write(DAY_KEY, dayMode);
+  document.querySelectorAll('[data-preview-day]').forEach(btn => {
+    const active = btn.dataset.previewDay === dayMode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  render();
+}
+document.querySelectorAll('[data-preview-day]').forEach(btn => {
+  btn.addEventListener('click', () => setDayMode(btn.dataset.previewDay));
+});
+// Set initial active button state
+document.querySelectorAll('[data-preview-day]').forEach(btn => {
+  const active = btn.dataset.previewDay === dayMode;
+  btn.classList.toggle('is-active', active);
+  btn.setAttribute('aria-pressed', String(active));
+});
 
 function fill(select, codes, saved) {
   for (const c of codes) select.add(new Option(c, c));
@@ -43,19 +94,21 @@ function periodText(lesson) {
 }
 
 function renderPreview(sel) {
-  const dateEl = $('preview-date'), pairEl = $('preview-pair'), subEl = $('preview-sub'), rowsEl = $('preview-rows');
+  const dateEl = $('preview-date'), pairEl = $('preview-pair'), subEl = $('preview-sub'), rowsEl = $('preview-rows'), headEl = $('preview-heading');
+  const isTomorrow = dayMode === 'tomorrow';
+  const targetDate = isTomorrow ? addDays(todayVN(), 1) : todayVN();
+  const dayLabel = isTomorrow ? 'Ngày mai' : 'Hôm nay';
+  if (headEl) headEl.textContent = isTomorrow ? 'LỊCH NGÀY MAI' : 'LỊCH HÔM NAY';
   if (!dateEl || !pairEl || !subEl || !rowsEl) return;
   if (!sel || !feedData?.days) {
-    dateEl.textContent = 'T2 · 28/12';
+    dateEl.textContent = formatDateLabel(targetDate);
     pairEl.textContent = '43K + 10A10';
-    subEl.textContent = 'Giờ Việt Nam · Minh họa';
+    subEl.textContent = `Giờ Việt Nam · ${dayLabel} · Minh họa`;
     rowsEl.innerHTML = '<span class="mock-row k-row"><b>43K</b><span>Kỹ năng giao tiếp</span><small>S · 2–6 · P.08</small></span><span class="mock-row g-row"><b>10A10</b><span>Toán</span><small>C · 2–3</small></span>';
     return;
   }
-  const today = todayVN();
-  // Show today if available in feed; if today has 0 lessons, also note or preview today accurately.
-  const dayObj = feedData.days[today];
-  dateEl.textContent = formatDateLabel(today);
+  const dayObj = feedData.days[targetDate];
+  dateEl.textContent = formatDateLabel(targetDate);
   pairEl.textContent = sel.grade ? `${sel.k43} + ${sel.grade}` : sel.k43;
   const lines = [];
   const known = s => s === 'fresh' || s === 'cached';
@@ -70,16 +123,16 @@ function renderPreview(sel) {
   lines.sort((a,b) => (a.shift < 0 ? 3 : a.shift) - (b.shift < 0 ? 3 : b.shift) || a.grade - b.grade || a.from - b.from);
 
   const ks = known(kEntry?.state), gs = sel.grade ? known(gEntry?.state) : true;
-  if (!ks && !gs) subEl.textContent = 'Chưa có lịch của cả hai lớp';
-  else if (!ks) subEl.textContent = `${sel.k43} chưa có lịch hôm nay`;
-  else if (sel.grade && !gs) subEl.textContent = `${sel.grade} chưa có lịch hôm nay`;
-  else subEl.textContent = sel.grade ? 'Theo giờ Việt Nam · Hôm nay' : 'Chỉ xem Khóa 43 · Hôm nay';
+  if (!ks && !gs) subEl.textContent = `Chưa có lịch của cả hai lớp · ${dayLabel}`;
+  else if (!ks) subEl.textContent = `${sel.k43} chưa có lịch ${dayLabel.toLowerCase()}`;
+  else if (sel.grade && !gs) subEl.textContent = `${sel.grade} chưa có lịch ${dayLabel.toLowerCase()}`;
+  else subEl.textContent = sel.grade ? `Theo giờ Việt Nam · ${dayLabel}` : `Chỉ xem Khóa 43 · ${dayLabel}`;
 
   rowsEl.textContent = '';
   if (!lines.length) {
     const empty = document.createElement('span');
     empty.className = 'mock-empty';
-    empty.textContent = (!ks && !gs) ? 'Chưa có dữ liệu cho ngày này.' : 'Không có tiết học trong lịch hôm nay.';
+    empty.textContent = (!ks && !gs) ? 'Chưa có dữ liệu cho ngày này.' : `Không có tiết học trong lịch ${dayLabel.toLowerCase()}.`;
     rowsEl.append(empty);
     return;
   }
@@ -98,13 +151,14 @@ function renderPreview(sel) {
 function render() {
   const sel = currentPair();
   const pair = sel ? sel.code : '';
+  const dayParam = dayMode === 'tomorrow' ? '&day=tomorrow' : '';
   code.value = pair;
   $('copy-pair').disabled = !pair;
   for (const id of ['send-android','send-ios']) $(id).hidden = !pair;
-  $('send-android').href = `lichhoc-widget://setup?pair=${encodeURIComponent(pair)}`;
-  $('send-ios').href = `scriptable:///run?scriptName=${encodeURIComponent('Lịch học hôm nay')}&pair=${encodeURIComponent(pair)}`;
+  $('send-android').href = `lichhoc-widget://setup?pair=${encodeURIComponent(pair)}${dayParam}`;
+  $('send-ios').href = `scriptable:///run?scriptName=${encodeURIComponent('Lịch học hôm nay')}&pair=${encodeURIComponent(pair)}${dayParam}`;
   $('pair-status').textContent = pair
-    ? `Đã có mã ${pair}. Sao chép hoặc bấm nút mở nhanh bên dưới sau khi cài ứng dụng.`
+    ? `Đã có mã ${pair}${dayMode === 'tomorrow' ? ' · Xem Ngày mai' : ''}. Sao chép hoặc bấm nút mở nhanh bên dưới sau khi cài ứng dụng.`
     : 'Mã chỉ chứa tên lớp đã chọn. Không cần đăng nhập.';
   renderPreview(sel);
 }

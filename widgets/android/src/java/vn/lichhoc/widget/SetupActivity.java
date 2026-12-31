@@ -33,9 +33,10 @@ import java.util.concurrent.TimeUnit;
 
 public final class SetupActivity extends Activity {
     private static final int INK=Color.rgb(24,56,40), GREEN=Color.rgb(33,94,64), MUTED=Color.rgb(76,102,86);
-    private Spinner k43, grade;
+    private Spinner k43, grade, dayModeSpinner;
     private TextView state, previewText;
     private Button add;
+    private static final String[] DAY_MODES = {"Hôm nay", "Ngày mai"};
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -111,6 +112,12 @@ public final class SetupActivity extends Activity {
         gradeEntries.addAll(Arrays.asList(ScheduleData.GRADE));
         grade=selector(body,"Lớp Khối 10 · VietSchool",gradeEntries,Color.rgb(64,120,144));
 
+        dayModeSpinner=selector(body,"Ngày hiển thị trên widget",Arrays.asList(DAY_MODES),Color.rgb(38,91,60));
+        dayModeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { renderPreview(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
         state=text("Bạn chưa lưu lớp.",12,MUTED,false);
         state.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         block(body,state,-2,9);
@@ -137,7 +144,8 @@ public final class SetupActivity extends Activity {
         Button online=button("Xem toàn bộ lịch học ↗",false);
         online.setOnClickListener(v->{
             ScheduleData.Pair pair=WidgetStore.pair(this);
-            try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(ScheduleData.SITE+(pair==null?"":"#widget="+pair.code()))));}
+            String suffix = "tomorrow".equals(WidgetStore.dayMode(this)) ? "&day=tomorrow" : "";
+            try {startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(ScheduleData.SITE+(pair==null?"":"#widget="+pair.code()+suffix))));}
             catch(ActivityNotFoundException unavailable) {toast("Không tìm thấy trình duyệt trên thiết bị.");}
         });
         block(page,online,49,10);
@@ -153,6 +161,10 @@ public final class SetupActivity extends Activity {
 
     private void toast(String s) { Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
 
+    private String selectedDayMode() {
+        return dayModeSpinner != null && dayModeSpinner.getSelectedItemPosition() == 1 ? "tomorrow" : "today";
+    }
+
     private void restore() {
         ScheduleData.Pair pair=WidgetStore.pair(this);
         if(pair!=null) {
@@ -163,24 +175,32 @@ public final class SetupActivity extends Activity {
                 grade.setSelection(Arrays.asList(ScheduleData.GRADE).indexOf(pair.grade)+2);
             }
         }
+        if (dayModeSpinner != null) {
+            dayModeSpinner.setSelection("tomorrow".equals(WidgetStore.dayMode(this)) ? 1 : 0);
+        }
         renderPreview();
     }
 
     private void renderPreview() {
         ScheduleData.Pair pair = WidgetStore.pair(this);
+        String mode = selectedDayMode();
+        boolean isTomorrow = "tomorrow".equals(mode);
+        String dayLabel = isTomorrow ? "ngày mai" : "hôm nay";
         if (pair == null) {
             state.setText("Bạn chưa lưu lớp.");
             previewText.setVisibility(View.GONE);
             return;
         }
         WidgetStore.Feed feed = WidgetStore.read(this);
-        LocalDate today = ScheduleData.dayVN(Instant.now());
-        ScheduleData.Day day = ScheduleData.day(feed.data, pair, today);
-        state.setText("Đã lưu " + pair.title() + " · " + day.status(pair, feed.fromDisk));
+        LocalDate targetDate = isTomorrow ? ScheduleData.dayVN(Instant.now()).plusDays(1) : ScheduleData.dayVN(Instant.now());
+        ScheduleData.Day day = ScheduleData.day(feed.data, pair, targetDate);
+        state.setText("Đã lưu " + pair.title() + " · " + (isTomorrow ? "Ngày mai" : "Hôm nay") + " · " + day.status(pair, feed.fromDisk));
         StringBuilder sb = new StringBuilder();
-        sb.append("Xem trước hôm nay (").append(ScheduleData.label(today)).append("):\n");
+        sb.append("Xem trước ").append(dayLabel).append(" (").append(ScheduleData.label(targetDate)).append("):\n");
         if (day.lines.isEmpty()) {
-            sb.append("• ").append(day.empty(pair));
+            String emptyText = day.empty(pair);
+            if (isTomorrow && emptyText != null) emptyText = emptyText.replace("hôm nay", "ngày mai");
+            sb.append("• ").append(emptyText);
         } else {
             for (int i = 0; i < Math.min(4, day.lines.size()); i++) {
                 ScheduleData.Line line = day.lines.get(i);
@@ -206,6 +226,7 @@ public final class SetupActivity extends Activity {
 
     private boolean save(ScheduleData.Pair pair) {
         if(!WidgetStore.savePair(this,pair)){ toast("Không lưu được lớp. Vui lòng thử lại."); return false; }
+        WidgetStore.saveDayMode(this, selectedDayMode());
         restore();
         ScheduleWidget.renderAll(this);
         RefreshJob.ensurePeriodic(this);
@@ -220,8 +241,14 @@ public final class SetupActivity extends Activity {
         if(!Intent.ACTION_VIEW.equals(intent.getAction()) || uri==null || !"lichhoc-widget".equals(uri.getScheme()) || !"setup".equals(uri.getHost())) return;
         ScheduleData.Pair pair=ScheduleData.parsePair(uri.getQueryParameter("pair"));
         if(pair==null) return;
-        new AlertDialog.Builder(this).setTitle("Lưu lớp cho widget?").setMessage(pair.title())
-            .setPositiveButton("Lưu",(d,w)->save(pair)).setNegativeButton("Huỷ",null).show();
+        String dayParam = uri.getQueryParameter("day");
+        String mode = "tomorrow".equals(dayParam) ? "tomorrow" : "today";
+        String dayLabel = "tomorrow".equals(mode) ? " · Ngày mai" : " · Hôm nay";
+        new AlertDialog.Builder(this).setTitle("Lưu lớp cho widget?").setMessage(pair.title() + dayLabel)
+            .setPositiveButton("Lưu",(d,w)->{
+                if (dayModeSpinner != null) dayModeSpinner.setSelection("tomorrow".equals(mode) ? 1 : 0);
+                save(pair);
+            }).setNegativeButton("Huỷ",null).show();
     }
 
     private void paste() {

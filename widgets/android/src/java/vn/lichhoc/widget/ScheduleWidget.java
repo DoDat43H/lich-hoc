@@ -73,20 +73,26 @@ public final class ScheduleWidget extends AppWidgetProvider {
 
     private static void update(Context context, AppWidgetManager manager, int id) {
         ScheduleData.Pair pair = WidgetStore.pair(context);
-        LocalDate date = ScheduleData.dayVN(Instant.now());
+        String dayMode = WidgetStore.dayMode(context);
+        boolean isTomorrow = "tomorrow".equals(dayMode);
+        LocalDate date = isTomorrow ? ScheduleData.dayVN(Instant.now()).plusDays(1) : ScheduleData.dayVN(Instant.now());
         WidgetStore.Feed feed = WidgetStore.read(context);
         ScheduleData.Day day = ScheduleData.day(feed.data, pair, date);
         Bundle size = manager.getAppWidgetOptions(id);
         int height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 150);
         int max = Math.max(2, Math.min(8, (height - 83) / 25));
         RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
+        widget.setTextViewText(R.id.widget_heading, isTomorrow ? "Lịch ngày mai" : "Lịch hôm nay");
         widget.setTextViewText(R.id.widget_date, ScheduleData.label(date));
-        widget.setTextViewText(R.id.widget_info, pair == null ? day.status(null, false) : pair.title() + " · " + day.status(pair, feed.fromDisk));
-        widget.setContentDescription(R.id.widget_info, pair == null ? "Chưa chọn lớp" : pair.code() + ". " + day.status(pair, feed.fromDisk));
+        String dayLabel = isTomorrow ? "Ngày mai" : "Hôm nay";
+        widget.setTextViewText(R.id.widget_info, pair == null ? day.status(null, false) : pair.title() + " · " + dayLabel + " · " + day.status(pair, feed.fromDisk));
+        widget.setContentDescription(R.id.widget_info, pair == null ? "Chưa chọn lớp" : pair.code() + ". " + dayLabel + ". " + day.status(pair, feed.fromDisk));
         widget.removeAllViews(R.id.widget_rows);
         widget.setViewVisibility(R.id.widget_footer, View.GONE);
         if (day.lines.isEmpty()) {
-            widget.setTextViewText(R.id.widget_footer, day.empty(pair));
+            String emptyText = day.empty(pair);
+            if (isTomorrow && emptyText != null) emptyText = emptyText.replace("hôm nay", "ngày mai");
+            widget.setTextViewText(R.id.widget_footer, emptyText);
             widget.setViewVisibility(R.id.widget_footer, View.VISIBLE);
         } else {
             List<ScheduleData.Line> shown = new ArrayList<>(day.lines.subList(0, Math.min(max, day.lines.size())));
@@ -107,7 +113,8 @@ public final class ScheduleWidget extends AppWidgetProvider {
                 widget.setViewVisibility(R.id.widget_footer, View.VISIBLE);
             }
         }
-        Intent open = pair == null ? new Intent(context, SetupActivity.class) : new Intent(Intent.ACTION_VIEW, Uri.parse(ScheduleData.SITE + "#widget=" + pair.code()));
+        String urlSuffix = isTomorrow ? "&day=tomorrow" : "";
+        Intent open = pair == null ? new Intent(context, SetupActivity.class) : new Intent(Intent.ACTION_VIEW, Uri.parse(ScheduleData.SITE + "#widget=" + pair.code() + urlSuffix));
         widget.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         widget.setOnClickPendingIntent(R.id.widget_refresh, RefreshReceiver.refreshIntent(context));
         manager.updateAppWidget(id, widget);
