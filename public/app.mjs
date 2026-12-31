@@ -537,6 +537,24 @@ $('daily-panel').addEventListener('click', event => {
   if (button.dataset.action === 'upcoming') selectDate(button.dataset.targetDate,true);
   if (button.dataset.action === 'retry') void loadWeek(active, { force:true, announce:true });
 });
+// Vuốt ngang trên bảng ngày như widget stack: trái → ngày kế tiếp (ngày mai), phải → ngày trước.
+let swipeStart = null;
+$('daily-panel').addEventListener('touchstart', event => {
+  if (event.touches.length !== 1) { swipeStart = null; return; }
+  const t = event.touches[0];
+  swipeStart = { x:t.clientX, y:t.clientY };
+}, { passive:true });
+$('daily-panel').addEventListener('touchend', event => {
+  if (!swipeStart) return;
+  const t = event.changedTouches[0];
+  const dx = t.clientX - swipeStart.x, dy = t.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return;
+  const next = addDays(active, dx < 0 ? 1 : -1);
+  if (Math.abs(daysBetween(today,next)) > MAX_NAV_DAYS) return;
+  checkToday();
+  selectDate(next);
+}, { passive:true });
 refresh.addEventListener('click', () => {
   checkToday();
   if (isOffline()) showToast('Bạn đang ngoại tuyến',true);

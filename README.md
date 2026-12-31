@@ -8,7 +8,7 @@
 
 ## Widget màn hình chính
 
-[Cài widget Android hoặc iPhone/iPad](https://dodat43h.github.io/lich-hoc/widget/). Widget có nhãn lớp riêng, các tiết kèm phòng học theo giờ Việt Nam và mở trang lịch đầy đủ khi chạm vào. Dữ liệu công khai được tạo chung với web tại `data/widget-v1.json`; tên lớp được lưu trên thiết bị, không gửi lên máy chủ. Có thể ghép hai lớp (ví dụ `43H+10A12`) hoặc chỉ xem một lớp Khóa 43 (ví dụ `43H`).
+[Cài widget Android hoặc iPhone/iPad](https://dodat43h.github.io/lich-hoc/widget/). Widget có nhãn lớp riêng, các tiết kèm phòng học theo giờ Việt Nam và mở trang lịch đầy đủ khi chạm vào. Dữ liệu công khai được tạo chung với web tại `data/widget-v1.json`; tên lớp được lưu trên thiết bị, không gửi lên máy chủ. Có thể ghép hai lớp (ví dụ `43H+10A12`) hoặc chỉ xem một lớp Khóa 43 (ví dụ `43H`). Widget hoạt động như stack 2 trang **Hôm nay ‹ › Ngày mai**: Android bấm mũi tên trên widget để đổi trang; iOS thêm widget Scriptable thứ hai với Parameter `tomorrow` rồi kéo chồng lên widget thứ nhất để vuốt đổi ngày. Trên web, vuốt ngang bảng ngày cũng đổi ngày tương tự.
 
 - **Android 8+**: cài APK đã ký từ trang trên, mở **Widget Lịch học**, lưu lớp rồi bấm **Thêm vào màn hình chính**. Nếu launcher (như Xiaomi/HyperOS) không hiện bảng ghim tự động, nhấn giữ màn hình chính → **Tiện ích (Widget) → Tiện ích Android → Lịch học hôm nay**.
 - **iOS/iPadOS 15.5+**: dùng Scriptable miễn phí; nhập tệp `.scriptable`, chạy **Lịch học hôm nay** và chọn lớp. Thêm widget Scriptable cỡ vừa rồi chọn script này. iOS và Android có thể hoãn lần làm mới để tiết kiệm pin. Android có nút làm mới trên widget; iOS có thể chạy script để xem trước dữ liệu vừa lấy.

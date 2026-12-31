@@ -35,6 +35,13 @@ final class WidgetStore {
     static boolean savePair(Context context,ScheduleData.Pair pair) { return prefs(context).edit().putString("pair",pair.code()).commit(); }
     static String dayMode(Context context) { return "tomorrow".equals(prefs(context).getString("dayMode", "today")) ? "tomorrow" : "today"; }
     static boolean saveDayMode(Context context, String mode) { return prefs(context).edit().putString("dayMode", "tomorrow".equals(mode) ? "tomorrow" : "today").commit(); }
+    static int page(Context context, int widgetId, String defaultMode) {
+        int saved = prefs(context).getInt("page-" + widgetId, -1);
+        if (saved == 0 || saved == 1) return saved;
+        return "tomorrow".equals(defaultMode) ? 1 : 0;
+    }
+    static void savePage(Context context, int widgetId, int page) { prefs(context).edit().putInt("page-" + widgetId, page == 1 ? 1 : 0).apply(); }
+    static void forgetPage(Context context, int widgetId) { prefs(context).edit().remove("page-" + widgetId).apply(); }
     private static AtomicFile file(Context context) { return new AtomicFile(new File(context.getFilesDir(), CACHE)); }
     static Feed read(Context context) {
         Feed known = current;

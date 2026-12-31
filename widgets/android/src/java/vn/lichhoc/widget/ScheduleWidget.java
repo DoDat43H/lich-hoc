@@ -20,8 +20,17 @@ import java.util.concurrent.TimeUnit;
 
 public final class ScheduleWidget extends AppWidgetProvider {
     private static final String MIUI_UPDATE = "miui.appwidget.action.APPWIDGET_UPDATE";
+    private static final String ACTION_FLIP = "vn.lichhoc.widget.FLIP";
+    private static final String EXTRA_ID = "widget-id";
+    private static final String EXTRA_DIR = "flip-dir";
 
     @Override public void onReceive(Context context, Intent intent) {
+        if (intent != null && ACTION_FLIP.equals(intent.getAction())) {
+            int id = intent.getIntExtra(EXTRA_ID, -1);
+            int dir = intent.getIntExtra(EXTRA_DIR, 1);
+            if (id >= 0) flip(context, id, dir);
+            return;
+        }
         if (intent != null && MIUI_UPDATE.equals(intent.getAction())) {
             renderAll(context);
             RefreshJob.ensurePeriodic(context);
@@ -29,6 +38,26 @@ public final class ScheduleWidget extends AppWidgetProvider {
             return;
         }
         super.onReceive(context, intent);
+    }
+
+    private static void flip(Context context, int id, int dir) {
+        int current = WidgetStore.page(context, id, WidgetStore.dayMode(context));
+        int next = (current + (dir < 0 ? -1 : 1) + 2) % 2;
+        WidgetStore.savePage(context, id, next);
+        RemoteViews patch = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
+        patch.setInt(R.id.widget_flipper, "setDisplayedChild", next);
+        patch.setTextViewText(R.id.widget_dots, dots(next));
+        patch.setContentDescription(R.id.widget_dots, next == 0 ? "Trang hôm nay, 1 trên 2" : "Trang ngày mai, 2 trên 2");
+        AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, patch);
+    }
+
+    private static String dots(int page) { return page == 0 ? "● ○" : "○ ●"; }
+
+    private static PendingIntent flipIntent(Context context, int id, int dir) {
+        Intent intent = new Intent(context, ScheduleWidget.class).setAction(ACTION_FLIP)
+            .putExtra(EXTRA_ID, id).putExtra(EXTRA_DIR, dir);
+        return PendingIntent.getBroadcast(context, id * 10 + (dir > 0 ? 1 : 0), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
@@ -58,6 +87,10 @@ public final class ScheduleWidget extends AppWidgetProvider {
 
     @Override public void onDisabled(Context context) { RefreshJob.cancel(context); }
 
+    @Override public void onDeleted(Context context, int[] ids) {
+        for (int id : ids) WidgetStore.forgetPage(context, id);
+    }
+
     private static int[] all(Context context, AppWidgetManager manager) {
         return manager.getAppWidgetIds(new ComponentName(context, ScheduleWidget.class));
     }
@@ -71,29 +104,29 @@ public final class ScheduleWidget extends AppWidgetProvider {
         for (int id : all(context, manager)) update(context, manager, id);
     }
 
-    private static void update(Context context, AppWidgetManager manager, int id) {
-        ScheduleData.Pair pair = WidgetStore.pair(context);
-        String dayMode = WidgetStore.dayMode(context);
-        boolean isTomorrow = "tomorrow".equals(dayMode);
-        LocalDate date = isTomorrow ? ScheduleData.dayVN(Instant.now()).plusDays(1) : ScheduleData.dayVN(Instant.now());
-        WidgetStore.Feed feed = WidgetStore.read(context);
+    static void setInitialPage(Context context, String mode) {
+        int page = "tomorrow".equals(mode) ? 1 : 0;
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        for (int id : all(context, manager)) WidgetStore.savePage(context, id, page);
+        renderAll(context);
+    }
+
+    private static RemoteViews page(Context context, ScheduleData.Pair pair, WidgetStore.Feed feed,
+                                    LocalDate date, boolean isTomorrow, int max, int requestCode) {
         ScheduleData.Day day = ScheduleData.day(feed.data, pair, date);
-        Bundle size = manager.getAppWidgetOptions(id);
-        int height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 150);
-        int max = Math.max(2, Math.min(8, (height - 83) / 25));
-        RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
-        widget.setTextViewText(R.id.widget_heading, isTomorrow ? "Lịch ngày mai" : "Lịch hôm nay");
-        widget.setTextViewText(R.id.widget_date, ScheduleData.label(date));
         String dayLabel = isTomorrow ? "Ngày mai" : "Hôm nay";
-        widget.setTextViewText(R.id.widget_info, pair == null ? day.status(null, false) : pair.title() + " · " + dayLabel + " · " + day.status(pair, feed.fromDisk));
-        widget.setContentDescription(R.id.widget_info, pair == null ? "Chưa chọn lớp" : pair.code() + ". " + dayLabel + ". " + day.status(pair, feed.fromDisk));
-        widget.removeAllViews(R.id.widget_rows);
-        widget.setViewVisibility(R.id.widget_footer, View.GONE);
+        RemoteViews page = new RemoteViews(context.getPackageName(), R.layout.widget_page);
+        page.setTextViewText(R.id.widget_heading, isTomorrow ? "Lịch ngày mai" : "Lịch hôm nay");
+        page.setTextViewText(R.id.widget_date, ScheduleData.label(date));
+        page.setTextViewText(R.id.widget_info, pair == null ? day.status(null, false) : pair.title() + " · " + dayLabel + " · " + day.status(pair, feed.fromDisk));
+        page.setContentDescription(R.id.widget_info, pair == null ? "Chưa chọn lớp" : pair.code() + ". " + dayLabel + ". " + day.status(pair, feed.fromDisk));
+        page.removeAllViews(R.id.widget_rows);
+        page.setViewVisibility(R.id.widget_footer, View.GONE);
         if (day.lines.isEmpty()) {
             String emptyText = day.empty(pair);
             if (isTomorrow && emptyText != null) emptyText = emptyText.replace("hôm nay", "ngày mai");
-            widget.setTextViewText(R.id.widget_footer, emptyText);
-            widget.setViewVisibility(R.id.widget_footer, View.VISIBLE);
+            page.setTextViewText(R.id.widget_footer, emptyText);
+            page.setViewVisibility(R.id.widget_footer, View.VISIBLE);
         } else {
             List<ScheduleData.Line> shown = new ArrayList<>(day.lines.subList(0, Math.min(max, day.lines.size())));
             if (pair != null && pair.hasGrade() && shown.size() >= 2 && shown.stream().allMatch(row -> row.grade == shown.get(0).grade)) {
@@ -106,16 +139,37 @@ public final class ScheduleWidget extends AppWidgetProvider {
                 row.setInt(R.id.row_root, "setBackgroundResource", line.grade ? R.drawable.row_grade : R.drawable.row_k43);
                 row.setTextViewText(R.id.row_subject, line.title);
                 row.setTextViewText(R.id.row_period, line.period());
-                widget.addView(R.id.widget_rows, row);
+                page.addView(R.id.widget_rows, row);
             }
             if (day.lines.size() > shown.size()) {
-                widget.setTextViewText(R.id.widget_footer, "+" + (day.lines.size() - shown.size()) + " mục · Chạm để xem lịch đầy đủ");
-                widget.setViewVisibility(R.id.widget_footer, View.VISIBLE);
+                page.setTextViewText(R.id.widget_footer, "+" + (day.lines.size() - shown.size()) + " mục · Chạm để xem lịch đầy đủ");
+                page.setViewVisibility(R.id.widget_footer, View.VISIBLE);
             }
         }
         String urlSuffix = isTomorrow ? "&day=tomorrow" : "";
-        Intent open = pair == null ? new Intent(context, SetupActivity.class) : new Intent(Intent.ACTION_VIEW, Uri.parse(ScheduleData.SITE + "#widget=" + pair.code() + urlSuffix));
-        widget.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        Intent open = pair == null ? new Intent(context, SetupActivity.class)
+            : new Intent(Intent.ACTION_VIEW, Uri.parse(ScheduleData.SITE + "#widget=" + pair.code() + urlSuffix));
+        page.setOnClickPendingIntent(R.id.page_root, PendingIntent.getActivity(context, requestCode, open,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        return page;
+    }
+
+    private static void update(Context context, AppWidgetManager manager, int id) {
+        ScheduleData.Pair pair = WidgetStore.pair(context);
+        WidgetStore.Feed feed = WidgetStore.read(context);
+        LocalDate today = ScheduleData.dayVN(Instant.now());
+        Bundle size = manager.getAppWidgetOptions(id);
+        int height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 150);
+        int max = Math.max(2, Math.min(8, (height - 100) / 25));
+        RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
+        widget.addView(R.id.widget_flipper, page(context, pair, feed, today, false, max, id * 10));
+        widget.addView(R.id.widget_flipper, page(context, pair, feed, today.plusDays(1), true, max, id * 10 + 1));
+        int shown = WidgetStore.page(context, id, WidgetStore.dayMode(context));
+        widget.setInt(R.id.widget_flipper, "setDisplayedChild", shown);
+        widget.setTextViewText(R.id.widget_dots, dots(shown));
+        widget.setContentDescription(R.id.widget_dots, shown == 0 ? "Trang hôm nay, 1 trên 2" : "Trang ngày mai, 2 trên 2");
+        widget.setOnClickPendingIntent(R.id.widget_prev, flipIntent(context, id, -1));
+        widget.setOnClickPendingIntent(R.id.widget_next, flipIntent(context, id, 1));
         widget.setOnClickPendingIntent(R.id.widget_refresh, RefreshReceiver.refreshIntent(context));
         manager.updateAppWidget(id, widget);
     }

@@ -93,7 +93,7 @@ public final class SetupActivity extends Activity {
         hero.setPadding(dp(18),dp(17),dp(18),dp(19)); hero.setBackground(surface(INK,20));
         block(hero,text("KHÓA 43  /  KHỐI 10",12,Color.rgb(214,236,171),true),-2,0);
         block(hero,text("Lịch học hôm nay",25,Color.WHITE,true),-2,7);
-        block(hero,text("Widget màn hình chính · Tự động cập nhật theo giờ Việt Nam",13,Color.rgb(211,231,219),false),-2,7);
+        block(hero,text("Widget 2 trang: Hôm nay ‹ › Ngày mai · Tự cập nhật theo giờ Việt Nam",13,Color.rgb(211,231,219),false),-2,7);
         block(page,hero,-2,0);
 
         LinearLayout body=new LinearLayout(this); body.setOrientation(LinearLayout.VERTICAL);
@@ -112,7 +112,7 @@ public final class SetupActivity extends Activity {
         gradeEntries.addAll(Arrays.asList(ScheduleData.GRADE));
         grade=selector(body,"Lớp Khối 10 · VietSchool",gradeEntries,Color.rgb(64,120,144));
 
-        dayModeSpinner=selector(body,"Ngày hiển thị trên widget",Arrays.asList(DAY_MODES),Color.rgb(38,91,60));
+        dayModeSpinner=selector(body,"Trang đầu tiên của widget",Arrays.asList(DAY_MODES),Color.rgb(38,91,60));
         dayModeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { renderPreview(); }
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
@@ -139,7 +139,7 @@ public final class SetupActivity extends Activity {
         Button paste=button("Nhập mã từ trang web",false); paste.setOnClickListener(v->paste()); block(body,paste,48,4);
 
         add=button("Thêm vào màn hình chính",true); add.setOnClickListener(v->pin()); block(page,add,52,13);
-        block(page,text("Hoặc nhấn giữ khoảng trống màn hình chính → Tiện ích (Widget) → Lịch học hôm nay. Trên máy Xiaomi/HyperOS, kéo xuống mục 'Tiện ích Android'.",12,MUTED,false),-2,8);
+        block(page,text("Hoặc nhấn giữ khoảng trống màn hình chính → Tiện ích (Widget) → Lịch học hôm nay. Trên máy Xiaomi/HyperOS, kéo xuống mục 'Tiện ích Android'.\nWidget có 2 trang như stack: bấm ‹ để xem Hôm nay, › để xem Ngày mai. Chạm vào trang nào sẽ mở lịch ngày đó trên web.",12,MUTED,false),-2,8);
 
         Button online=button("Xem toàn bộ lịch học ↗",false);
         online.setOnClickListener(v->{
@@ -228,7 +228,7 @@ public final class SetupActivity extends Activity {
         if(!WidgetStore.savePair(this,pair)){ toast("Không lưu được lớp. Vui lòng thử lại."); return false; }
         WidgetStore.saveDayMode(this, selectedDayMode());
         restore();
-        ScheduleWidget.renderAll(this);
+        ScheduleWidget.setInitialPage(this, selectedDayMode());
         RefreshJob.ensurePeriodic(this);
         syncNow(true);
         RefreshJob.request(this,true);

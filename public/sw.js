@@ -1,6 +1,6 @@
 const scopeURL = new URL(self.registration.scope);
 const keyPrefix = `nonglam-k43:${scopeURL.pathname}:`;
-const VERSION = `${keyPrefix}preview-v7`;
+const VERSION = `${keyPrefix}preview-v8`;
 const CORE = ['.', 'styles.css', 'app.mjs', 'calendar.mjs', 'published.mjs', 'grade10.mjs', 'manifest.webmanifest', 'data/initial-schedules.json', 'data/initial-grade10.json', 'assets/fern.webp', 'assets/logo.svg', 'assets/fonts.css', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable.png', 'assets/apple-touch-icon.png', 'widget/', 'widget/index.html', 'widget/setup.mjs', 'widget/setup.css',
   ...['400', '500', '600', '700', '800'].flatMap(w => ['latin', 'latin-ext', 'vietnamese'].map(s => `assets/fonts/be-vietnam-pro-${w}-${s}.woff2`)),
   ...['latin', 'latin-ext', 'vietnamese'].map(s => `assets/fonts/manrope-400-800-${s}.woff2`)

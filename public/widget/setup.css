@@ -75,6 +75,14 @@
 .widget-theme-toggle { display:grid; place-items:center; width:36px; height:36px; border:1px solid var(--line); border-radius:9px; background:transparent; color:var(--muted); }
 .widget-theme-toggle:hover { color:var(--green); background:var(--green-soft); }
 .widget-theme-toggle svg { width:17px; height:17px; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.mock-stack { display:flex; align-items:center; gap:6px; }
+.mock-stack .mock-card { flex:1; min-width:0; }
+.stack-nav { flex:none; width:26px; height:44px; display:grid; place-items:center; border:1px solid #ffffff2e; border-radius:9px; background:#102e2299; color:#d9ecaf; font-size:19px; font-weight:800; line-height:1; }
+.stack-nav:hover { background:#1a4a34; color:#fff; }
+.stack-dots { margin-top:7px; text-align:center; color:#cfe0d4; font-size:9px; letter-spacing:3px; }
+.stack-hint { margin-top:3px; text-align:center; color:#b9cfc0; font-size:9px; line-height:1.4; }
+html.dark .stack-nav { border-color:#2a4435; background:#16261e; color:var(--green); }
+html.dark .stack-nav:hover { background:#203629; }
 .preview-day-toggle { display:flex; justify-content:center; gap:4px; margin-bottom:10px; padding:3px; border-radius:10px; background:#102e2280; border:1px solid #ffffff24; }
 .preview-day-btn { min-height:28px; padding:0 12px; border:none; border-radius:7px; background:transparent; color:#c8dccf; font-size:11px; font-weight:700; }
 .preview-day-btn:hover { color:#fff; }

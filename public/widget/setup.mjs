@@ -46,11 +46,33 @@ function setDayMode(mode) {
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
+  const dots = $('stack-dots');
+  if (dots) dots.textContent = dayMode === 'tomorrow' ? '○ ●' : '● ○';
   render();
 }
 document.querySelectorAll('[data-preview-day]').forEach(btn => {
   btn.addEventListener('click', () => setDayMode(btn.dataset.previewDay));
 });
+// Mini stack: mũi tên ‹ › và vuốt ngang trên thẻ xem trước.
+$('stack-prev')?.addEventListener('click', () => setDayMode('today'));
+$('stack-next')?.addEventListener('click', () => setDayMode('tomorrow'));
+let stackSwipe = null;
+const stackCard = $('live-preview-card');
+stackCard?.addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) { stackSwipe = null; return; }
+  stackSwipe = { x:e.touches[0].clientX, y:e.touches[0].clientY };
+}, { passive:true });
+stackCard?.addEventListener('touchend', e => {
+  if (!stackSwipe) return;
+  const dx = e.changedTouches[0].clientX - stackSwipe.x, dy = e.changedTouches[0].clientY - stackSwipe.y;
+  stackSwipe = null;
+  if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 2) return;
+  setDayMode(dx < 0 ? 'tomorrow' : 'today');
+}, { passive:true });
+{
+  const dots = $('stack-dots');
+  if (dots) dots.textContent = dayMode === 'tomorrow' ? '○ ●' : '● ○';
+}
 // Set initial active button state
 document.querySelectorAll('[data-preview-day]').forEach(btn => {
   const active = btn.dataset.previewDay === dayMode;

@@ -31,7 +31,10 @@ function saveDay(mode) {
 }
 function parseParamDay() {
   if (args.queryParameters && args.queryParameters.day === 'tomorrow') return 'tomorrow';
-  if (typeof args.widgetParameter === 'string' && /day=tomorrow|\|tomorrow/i.test(args.widgetParameter)) return 'tomorrow';
+  if (args.queryParameters && args.queryParameters.day === 'today') return 'today';
+  const raw = typeof args.widgetParameter === 'string' ? args.widgetParameter.trim() : '';
+  if (/^tomorrow$/i.test(raw) || /day=tomorrow|\|tomorrow/i.test(raw)) return 'tomorrow';
+  if (/^today$/i.test(raw) || /day=today|\|today/i.test(raw)) return 'today';
   return getSavedDay();
 }
 const dayVN = (time = Date.now()) => new Date(time + VN_OFFSET).toISOString().slice(0,10);
@@ -201,6 +204,7 @@ async function runInApp() {
   menu.message=prev ? `Đã lưu ${prev.join(' + ')} · ${curDay==='tomorrow'?'Ngày mai':'Hôm nay'}` : 'Chọn lớp Khóa 43 và Khối 10 (hoặc chỉ Khóa 43).';
   menu.addAction('Chọn lớp'); menu.addAction('Dán mã thiết lập');
   menu.addAction(curDay==='tomorrow' ? 'Đổi sang xem Hôm nay' : 'Đổi sang xem Ngày mai');
+  menu.addAction('Hướng dẫn tạo stack vuốt Hôm nay ↔ Ngày mai');
   if (prev) menu.addAction('Xem trước và cập nhật');
   menu.addCancelAction('Đóng');
   const action=await menu.presentSheet();
@@ -220,7 +224,11 @@ async function runInApp() {
     saveDay(nextDay);
     if (prev) await saveAndPreview(prev, nextDay);
     else { const a=new Alert(); a.title='Đã đổi ngày xem'; a.message=`Widget sẽ hiển thị lịch ${nextDay==='tomorrow'?'Ngày mai':'Hôm nay'}.`; a.addAction('OK'); await a.presentAlert(); }
-  } else if(action===3 && prev) {
+  } else if(action===3) {
+    const guide=new Alert(); guide.title='Stack Hôm nay + Ngày mai';
+    guide.message='1) Thêm widget Scriptable cỡ vừa, chọn script Lịch học hôm nay (trang Hôm nay).\n2) Thêm widget Scriptable thứ hai, Sửa tiện ích → Script chọn Lịch học hôm nay, ô Parameter nhập: tomorrow\n3) Kéo một widget chồng lên widget kia để tạo stack.\n4) Vuốt qua lại trên stack để đổi Hôm nay ↔ Ngày mai. Hai widget dùng chung lớp đã lưu.';
+    guide.addAction('Đã hiểu'); await guide.presentAlert();
+  } else if(action===4 && prev) {
     const w=draw(prev,await loadFeed(),'medium',curDay); Script.setWidget(w); await w.presentMedium();
   }
 }

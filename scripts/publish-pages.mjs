@@ -120,7 +120,7 @@ export async function writeStaticSite(destination, publication) {
   }
   const swPath = join(destination,'sw.js');
   const sw = await readFile(swPath,'utf8');
-  await writeFile(swPath,sw.replace('preview-v6',`pages-${hash.digest('hex').slice(0,12)}`));
+  await writeFile(swPath,sw.replace(/preview-v\d+/,`pages-${hash.digest('hex').slice(0,12)}`));
 }
 
 async function main() {

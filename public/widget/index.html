@@ -30,15 +30,21 @@
           <button type="button" class="preview-day-btn is-active" data-preview-day="today" aria-pressed="true">Hôm nay</button>
           <button type="button" class="preview-day-btn" data-preview-day="tomorrow" aria-pressed="false">Ngày mai</button>
         </div>
-        <div class="mock-card" id="live-preview-card">
-          <div class="mock-head"><strong id="preview-heading">LỊCH HÔM NAY</strong><span id="preview-date">T2 · 28/12</span></div>
-          <b id="preview-pair">43K + 10A10</b>
-          <small id="preview-sub">Giờ Việt Nam · Hôm nay</small>
-          <div id="preview-rows">
-            <span class="mock-row k-row"><b>43K</b><span>Kỹ năng giao tiếp</span><small>S · 2–6 · P.08</small></span>
-            <span class="mock-row g-row"><b>10A10</b><span>Toán</span><small>C · 2–3</small></span>
+        <div class="mock-stack">
+          <button type="button" class="stack-nav" id="stack-prev" aria-label="Trang hôm nay">‹</button>
+          <div class="mock-card" id="live-preview-card">
+            <div class="mock-head"><strong id="preview-heading">LỊCH HÔM NAY</strong><span id="preview-date">T2 · 28/12</span></div>
+            <b id="preview-pair">43K + 10A10</b>
+            <small id="preview-sub">Giờ Việt Nam · Hôm nay</small>
+            <div id="preview-rows">
+              <span class="mock-row k-row"><b>43K</b><span>Kỹ năng giao tiếp</span><small>S · 2–6 · P.08</small></span>
+              <span class="mock-row g-row"><b>10A10</b><span>Toán</span><small>C · 2–3</small></span>
+            </div>
           </div>
+          <button type="button" class="stack-nav" id="stack-next" aria-label="Trang ngày mai">›</button>
         </div>
+        <div class="stack-dots" id="stack-dots" aria-hidden="true">● ○</div>
+        <p class="stack-hint">Vuốt hoặc bấm ‹ › để đổi trang như widget stack</p>
       </div>
     </section>
     <section class="widget-surface pairing" aria-labelledby="pair-title">
@@ -55,14 +61,14 @@
       <div class="platform-grid">
         <article class="widget-surface platform-card" aria-labelledby="android-title">
           <div class="platform-head"><div class="platform-icon android-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 8-2-3m12 3 2-3M4 17v-1a8 8 0 0 1 16 0v1Z"/><path d="M9 13h.01M15 13h.01"/></svg></div><div><h3 id="android-title">Android</h3><p>Widget gốc · Android 8 trở lên</p></div></div>
-          <ol><li>Tải bộ cài APK bên dưới và mở tệp để cài. Android có thể hỏi cho phép cài từ trình duyệt.</li><li>Mở <strong>Widget Lịch học</strong>, chọn lớp và bấm <strong>Lưu thiết lập</strong> (hoặc bấm nút chuyển nhanh bên dưới sau khi cài xong).</li><li>Bấm <strong>Thêm vào màn hình chính</strong>. Hoặc nhấn giữ màn hình chính → <strong>Widget / Tiện ích → Lịch học hôm nay</strong>.</li></ol>
+          <ol><li>Tải bộ cài APK bên dưới và mở tệp để cài. Android có thể hỏi cho phép cài từ trình duyệt.</li><li>Mở <strong>Widget Lịch học</strong>, chọn lớp và bấm <strong>Lưu thiết lập</strong> (hoặc bấm nút chuyển nhanh bên dưới sau khi cài xong).</li><li>Bấm <strong>Thêm vào màn hình chính</strong>. Hoặc nhấn giữ màn hình chính → <strong>Widget / Tiện ích → Lịch học hôm nay</strong>.</li><li>Widget có <strong>2 trang như stack</strong>: bấm <strong>›</strong> để xem <strong>Ngày mai</strong>, <strong>‹</strong> để về <strong>Hôm nay</strong>. Chạm trang nào mở lịch ngày đó.</li></ol>
           <a class="button platform-primary" href="./lich-hoc-widget-android.apk" download>Tải bộ cài Android ↓</a>
           <a class="platform-secondary" id="send-android" hidden>Mở Widget Lịch học với lớp đã chọn ↗</a>
           <details class="manual-script android-tip"><summary>Máy Xiaomi / Redmi / HyperOS không tự hiện widget?</summary><p>Trên Xiaomi/MIUI, hãy nhấn giữ khoảng trống màn hình chính → <strong>Tiện ích</strong> → kéo xuống cuối chọn <strong>Tiện ích Android</strong> → chọn <strong>Lịch học hôm nay</strong> (hoặc bật quyền <em>Lối tắt trên Màn hình chính</em> trong phần Thông tin ứng dụng).</p></details>
         </article>
         <article class="widget-surface platform-card" aria-labelledby="ios-title">
           <div class="platform-head"><div class="platform-icon ios-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 6h4m-3 12h2"/></svg></div><div><h3 id="ios-title">iPhone / iPad</h3><p>Qua Scriptable · iOS/iPadOS 15.5+</p></div></div>
-          <ol><li><a href="https://apps.apple.com/vn/app/scriptable/id1405459188" rel="noopener noreferrer"><strong>Cài Scriptable</strong></a> miễn phí. Tải tệp widget ở dưới, mở trong <strong>Tệp → Chia sẻ → Scriptable</strong>.</li><li>Trong Scriptable, chạy <strong>Lịch học hôm nay</strong> và chọn lớp hoặc dán mã thiết lập.</li><li>Nhấn giữ màn hình chính → <strong>Thêm tiện ích → Scriptable</strong>. Chọn cỡ vừa, rồi <strong>Sửa tiện ích → Script → Lịch học hôm nay</strong>.</li></ol>
+          <ol><li><a href="https://apps.apple.com/vn/app/scriptable/id1405459188" rel="noopener noreferrer"><strong>Cài Scriptable</strong></a> miễn phí. Tải tệp widget ở dưới, mở trong <strong>Tệp → Chia sẻ → Scriptable</strong>.</li><li>Trong Scriptable, chạy <strong>Lịch học hôm nay</strong> và chọn lớp hoặc dán mã thiết lập.</li><li>Nhấn giữ màn hình chính → <strong>Thêm tiện ích → Scriptable</strong>. Chọn cỡ vừa, rồi <strong>Sửa tiện ích → Script → Lịch học hôm nay</strong>.</li><li><strong>Stack vuốt Hôm nay ↔ Ngày mai</strong>: thêm widget Scriptable thứ hai, ô <strong>Parameter</strong> nhập <code>tomorrow</code>, rồi kéo chồng lên widget thứ nhất. Vuốt qua lại để đổi ngày.</li></ol>
           <a class="button platform-primary" href="./lich-hoc-hom-nay.scriptable" download>Tải widget cho Scriptable ↓</a>
           <a class="platform-secondary" id="send-ios" hidden>Mở Scriptable với lớp đã chọn ↗</a>
           <details class="manual-script"><summary>Không thấy Scriptable trong menu Chia sẻ?</summary><p>Sao chép mã script, tạo một script mới trong Scriptable, dán và đặt tên <strong>Lịch học hôm nay</strong>. Sau đó chạy và chọn lớp.</p><button type="button" class="copy-script" id="copy-script">Sao chép script</button> <a href="./lich-hoc-hom-nay.js" rel="noopener noreferrer">Xem tệp mã ↗</a></details>
