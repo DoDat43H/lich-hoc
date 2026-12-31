@@ -45,10 +45,16 @@ public final class ScheduleWidget extends AppWidgetProvider {
         int next = (current + (dir < 0 ? -1 : 1) + 2) % 2;
         WidgetStore.savePage(context, id, next);
         RemoteViews patch = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
-        patch.setInt(R.id.widget_flipper, "setDisplayedChild", next);
-        patch.setTextViewText(R.id.widget_dots, dots(next));
-        patch.setContentDescription(R.id.widget_dots, next == 0 ? "Trang hôm nay, 1 trên 2" : "Trang ngày mai, 2 trên 2");
+        showPage(patch, next);
         AppWidgetManager.getInstance(context).partiallyUpdateAppWidget(id, patch);
+    }
+
+    // Chỉ dùng setViewVisibility/setText — các action RemoteViews được hỗ trợ chắc chắn.
+    private static void showPage(RemoteViews views, int page) {
+        views.setViewVisibility(R.id.page_today, page == 0 ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.page_tomorrow, page == 1 ? View.VISIBLE : View.GONE);
+        views.setTextViewText(R.id.widget_dots, dots(page));
+        views.setContentDescription(R.id.widget_dots, page == 0 ? "Trang hôm nay, 1 trên 2" : "Trang ngày mai, 2 trên 2");
     }
 
     private static String dots(int page) { return page == 0 ? "● ○" : "○ ●"; }
@@ -115,7 +121,9 @@ public final class ScheduleWidget extends AppWidgetProvider {
                                     LocalDate date, boolean isTomorrow, int max, int requestCode) {
         ScheduleData.Day day = ScheduleData.day(feed.data, pair, date);
         String dayLabel = isTomorrow ? "Ngày mai" : "Hôm nay";
-        RemoteViews page = new RemoteViews(context.getPackageName(), R.layout.widget_page);
+        int layout = isTomorrow ? R.layout.widget_page_tomorrow : R.layout.widget_page_today;
+        int rootId = isTomorrow ? R.id.page_tomorrow : R.id.page_today;
+        RemoteViews page = new RemoteViews(context.getPackageName(), layout);
         page.setTextViewText(R.id.widget_heading, isTomorrow ? "Lịch ngày mai" : "Lịch hôm nay");
         page.setTextViewText(R.id.widget_date, ScheduleData.label(date));
         page.setTextViewText(R.id.widget_info, pair == null ? day.status(null, false) : pair.title() + " · " + dayLabel + " · " + day.status(pair, feed.fromDisk));
@@ -149,7 +157,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
         String urlSuffix = isTomorrow ? "&day=tomorrow" : "";
         Intent open = pair == null ? new Intent(context, SetupActivity.class)
             : new Intent(Intent.ACTION_VIEW, Uri.parse(ScheduleData.SITE + "#widget=" + pair.code() + urlSuffix));
-        page.setOnClickPendingIntent(R.id.page_root, PendingIntent.getActivity(context, requestCode, open,
+        page.setOnClickPendingIntent(rootId, PendingIntent.getActivity(context, requestCode, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return page;
     }
@@ -162,12 +170,10 @@ public final class ScheduleWidget extends AppWidgetProvider {
         int height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 150);
         int max = Math.max(2, Math.min(8, (height - 100) / 25));
         RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
-        widget.addView(R.id.widget_flipper, page(context, pair, feed, today, false, max, id * 10));
-        widget.addView(R.id.widget_flipper, page(context, pair, feed, today.plusDays(1), true, max, id * 10 + 1));
+        widget.addView(R.id.widget_pages, page(context, pair, feed, today, false, max, id * 10));
+        widget.addView(R.id.widget_pages, page(context, pair, feed, today.plusDays(1), true, max, id * 10 + 1));
         int shown = WidgetStore.page(context, id, WidgetStore.dayMode(context));
-        widget.setInt(R.id.widget_flipper, "setDisplayedChild", shown);
-        widget.setTextViewText(R.id.widget_dots, dots(shown));
-        widget.setContentDescription(R.id.widget_dots, shown == 0 ? "Trang hôm nay, 1 trên 2" : "Trang ngày mai, 2 trên 2");
+        showPage(widget, shown);
         widget.setOnClickPendingIntent(R.id.widget_prev, flipIntent(context, id, -1));
         widget.setOnClickPendingIntent(R.id.widget_next, flipIntent(context, id, 1));
         widget.setOnClickPendingIntent(R.id.widget_refresh, RefreshReceiver.refreshIntent(context));

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/page_today" android:orientation="vertical"
+  android:layout_width="match_parent" android:layout_height="wrap_content">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+    <TextView android:id="@+id/widget_heading" android:layout_width="0dp" android:layout_weight="1" android:layout_height="27dp"
+      android:gravity="center_vertical" android:includeFontPadding="false" android:text="Lịch hôm nay" android:textSize="15sp" android:textStyle="bold" android:textColor="#163E2D" android:maxLines="1" android:ellipsize="end"/>
+    <TextView android:id="@+id/widget_date" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="5dp"
+      android:includeFontPadding="false" android:text="Giờ VN" android:textSize="11sp" android:textColor="#4D695A" android:maxLines="1"/>
+  </LinearLayout>
+  <TextView android:id="@+id/widget_info" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:minHeight="15dp" android:layout_marginTop="2dp" android:layout_marginBottom="4dp" android:includeFontPadding="false" android:textSize="10sp"
+    android:text="Mở Widget Lịch học để chọn lớp" android:textColor="#506C5B" android:maxLines="1" android:ellipsize="end"/>
+  <LinearLayout android:id="@+id/widget_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+  <TextView android:id="@+id/widget_footer" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp"
+    android:includeFontPadding="false" android:textSize="10sp" android:textColor="#506C5B" android:maxLines="1" android:ellipsize="end" android:visibility="gone"/>
+</LinearLayout>

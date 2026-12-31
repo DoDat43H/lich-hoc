@@ -182,6 +182,7 @@ public final class SetupActivity extends Activity {
     }
 
     private void renderPreview() {
+        if (state == null || previewText == null) return;
         ScheduleData.Pair pair = WidgetStore.pair(this);
         String mode = selectedDayMode();
         boolean isTomorrow = "tomorrow".equals(mode);

@@ -16,6 +16,5 @@
     <ImageView android:id="@+id/widget_refresh" android:layout_width="32dp" android:layout_height="26dp" android:padding="4dp"
       android:src="@android:drawable/ic_popup_sync" android:tint="#236345" android:contentDescription="Làm mới lịch"/>
   </LinearLayout>
-  <ViewFlipper android:id="@+id/widget_flipper" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:flipInterval="0" android:autoStart="false"/>
+  <FrameLayout android:id="@+id/widget_pages" android:layout_width="match_parent" android:layout_height="wrap_content"/>
 </LinearLayout>
