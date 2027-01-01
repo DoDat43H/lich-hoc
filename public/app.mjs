@@ -184,11 +184,12 @@ function renderSync(week) {
   if (isOffline()) {
     kind = 'cached'; title = 'Đang ngoại tuyến'; sub = checked ? `Bản lưu ${checked}` : 'Chưa có bản lưu';
   } else if (busy || (!bootstrapFinished && !week)) {
-    kind = week && !old && comeBack !== 'cached' ? 'fresh' : 'loading'; title = week ? 'Đang kiểm tra lịch' : 'Đang tải lịch học'; sub = checked ? `Lần cuối ${checked}` : 'Dữ liệu từ cổng trường';
-  } else if (week && (comeBack === 'cached' || old)) {
-    kind = 'cached'; title = 'Đang xem bản lưu'; sub = checked ? `Lần cuối ${checked}` : 'Đồng bộ chưa hoàn tất';
+    kind = week && !old && comeBack === 'fresh' ? 'fresh' : 'loading'; title = week ? 'Đang kiểm tra lịch' : 'Đang tải lịch học'; sub = checked ? `Lần cuối ${checked}` : 'Dữ liệu từ cổng trường';
   } else if (week) {
-    kind = 'fresh'; title = 'Đã đồng bộ'; sub = checked ? `Lần cuối ${checked}` : 'Dữ liệu từ cổng trường';
+    // Only report "Đã đồng bộ" when this week actually verified fresh. navigator.onLine
+    // can stay true without internet (Wi-Fi without WAN); failed syncs must show Bản lưu.
+    if (comeBack === 'fresh' && !old) { kind = 'fresh'; title = 'Đã đồng bộ'; sub = checked ? `Lần cuối ${checked}` : 'Dữ liệu từ cổng trường'; }
+    else { kind = 'cached'; title = 'Đang xem bản lưu'; sub = checked ? (comeBack === 'unavailable' ? `Chưa tải được mới · ${checked}` : `Lần cuối ${checked}`) : 'Đồng bộ chưa hoàn tất'; }
   } else if (comeBack === 'not-published') {
     kind = 'cached'; title = 'Chưa có lịch tuần'; sub = 'Cổng trường chưa trả lịch';
   } else {
@@ -270,7 +271,7 @@ function renderCombined(week, busy, dateIsToday) {
   const k43 = entriesFor(week,active);
   const g10 = gradeFor(active);
   const extra = g10.lessons || noEvents;
-  const cached = !!week && (isOffline() || needsDailyCheck(week) || state === 'cached');
+  const cached = !!week && (isOffline() || needsDailyCheck(week) || state === 'cached' || state === 'unavailable');
   const published = week?.published.includes(classId);
   const k43State = week ? (cached ? 'cached' : published ? 'fresh' : 'not-published') : busy ? 'pending' : (state || 'unavailable');
   const k43Info = !week ? (busy ? 'Đang tải lịch' : state === 'not-published' ? 'Chưa có lịch cho tuần này' : 'Chưa lấy được lịch tuần này')
@@ -321,7 +322,7 @@ function renderDay(week) {
     return;
   }
   const days = entriesFor(week, active);
-  const cached = isOffline() || needsDailyCheck(week) || syncStates.get(key)?.state === 'cached';
+  const cached = isOffline() || needsDailyCheck(week) || syncStates.get(key)?.state === 'cached' || syncStates.get(key)?.state === 'unavailable';
   const notice = cached ? `<div class="notice">${icon(isOffline() ? 'wifi-off' : 'info')}<span>${isOffline() ? 'Ngoại tuyến. ' : 'Chưa xác nhận được lịch mới. '}Đang xem bản lưu (${syncStamp(week.updatedAt)}).</span></div>` : '';
   const checked = isToday && !cached ? `<div class="mobile-sync">${icon('refresh')}<span>${busy ? 'Đang kiểm tra lịch' : 'Lần kiểm tra cuối'} · ${syncStamp(week.updatedAt)}</span></div>` : '';
   if (!days.length) {
