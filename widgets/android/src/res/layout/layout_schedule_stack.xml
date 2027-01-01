@@ -9,7 +9,7 @@
       android:contentDescription="Xem trang Hôm nay"/>
     <TextView android:id="@+id/widget_dots" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
       android:gravity="center" android:includeFontPadding="false" android:text="⇅ Kéo để đổi trang" android:textSize="10sp" android:textColor="#3F6250"
-      android:maxLines="1" android:ellipsize="end" android:contentDescription="Kéo thẻ lên hoặc xuống để đổi giữa trang Hôm nay và Ngày mai"/>
+      android:maxLines="1" android:ellipsize="end" android:contentDescription="Kéo thẻ xuống để xem Ngày mai, kéo thẻ lên để về Hôm nay"/>
     <TextView android:id="@+id/widget_next" android:layout_width="40dp" android:layout_height="28dp" android:gravity="center"
       android:includeFontPadding="false" android:text="›" android:textSize="20sp" android:textStyle="bold" android:textColor="#236345"
       android:contentDescription="Xem trang Ngày mai"/>
@@ -18,6 +18,6 @@
   </LinearLayout>
 
   <StackView android:id="@+id/widget_stack" android:layout_width="match_parent" android:layout_height="0dp"
-    android:layout_weight="1" android:layout_marginTop="3dp" android:loopViews="true" android:animateFirstView="false"/>
+    android:layout_weight="1" android:layout_marginTop="3dp" android:loopViews="false" android:animateFirstView="false"/>
 
 </LinearLayout>

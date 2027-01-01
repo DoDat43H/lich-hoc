@@ -139,7 +139,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
     }
 
     static int maxRows(int heightDp) {
-        // StackView trong widget_schedule chiếm phần còn lại sau thanh tiêu đề (~45dp) và padding của AppWidgetHostView (~8–10dp);
+        // StackView trong layout_schedule_stack chiếm phần còn lại sau thanh tiêu đề (~45dp) và padding của AppWidgetHostView (~8–10dp);
         // StackView đo thẻ con bằng childHeight = 0.9 * stackHeight (AT_MOST).
         int childHeightPx = Math.round(0.9f * (heightDp - 55));
         int budget = heightDp >= 155 ? childHeightPx - 54 : childHeightPx - 39;
@@ -302,7 +302,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
         RemoteViews todayCard = buildCard(context, pair, feed, today, false, max, width, height);
         RemoteViews tomorrowCard = buildCard(context, pair, feed, today.plusDays(1), true, max, width, height);
 
-        RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
+        RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.layout_schedule_stack);
         widget.setTextViewText(R.id.widget_dots, "⇅ Kéo để đổi trang");
         if (Build.VERSION.SDK_INT >= 31) {
             Api31Stack.attach(widget, R.id.widget_stack, todayCard, tomorrowCard);

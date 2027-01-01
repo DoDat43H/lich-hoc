@@ -139,7 +139,7 @@ public final class SetupActivity extends Activity {
         Button paste=button("Nhập mã từ trang web",false); paste.setOnClickListener(v->paste()); block(body,paste,48,4);
 
         add=button("Thêm vào màn hình chính",true); add.setOnClickListener(v->pin()); block(page,add,52,13);
-        block(page,text("Hoặc nhấn giữ khoảng trống màn hình chính → Tiện ích (Widget) → Lịch học hôm nay. Trên máy Xiaomi/HyperOS, kéo xuống mục 'Tiện ích Android'.\nWidget có 2 thẻ Hôm nay và Ngày mai: kéo (vuốt) thẻ lên hoặc xuống để lật qua trang, hoặc bấm ‹ xem Hôm nay, › xem Ngày mai. Chạm vào thẻ đang hiện sẽ mở lịch đúng ngày đó trên web.",12,MUTED,false),-2,8);
+        block(page,text("Hoặc nhấn giữ khoảng trống màn hình chính → Tiện ích (Widget) → Lịch học hôm nay. Trên máy Xiaomi/HyperOS, kéo xuống mục 'Tiện ích Android'.\nWidget có 2 thẻ Hôm nay và Ngày mai: kéo thẻ xuống xem Ngày mai, kéo lên về Hôm nay, hoặc bấm ‹ xem Hôm nay, › xem Ngày mai. Chạm vào thẻ đang hiện sẽ mở lịch đúng ngày đó trên web.",12,MUTED,false),-2,8);
 
         Button online=button("Xem toàn bộ lịch học ↗",false);
         online.setOnClickListener(v->{
