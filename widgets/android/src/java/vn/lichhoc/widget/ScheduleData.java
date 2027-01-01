@@ -115,10 +115,12 @@ final class ScheduleData {
         JSONObject calendar = feed.optJSONObject("days");
         JSONObject each = calendar == null ? null : calendar.optJSONObject(date.toString());
         if (each == null) return view;
-        boolean pastBuild = !date.toString().equals(feed.optString("date"));
-        view.k43State = add(view, each.optJSONObject("k43"), pair.k43, false, pastBuild);
+        // A feed is a cached/stale snapshot when its build date (VN) differs from the
+        // phone's current VN day — never merely because the selected page is Tomorrow.
+        boolean staleFeed = !dayVN(Instant.now()).toString().equals(feed.optString("date"));
+        view.k43State = add(view, each.optJSONObject("k43"), pair.k43, false, staleFeed);
         if (pair.hasGrade()) {
-            view.gradeState = add(view, each.optJSONObject("grade10"), pair.grade, true, pastBuild);
+            view.gradeState = add(view, each.optJSONObject("grade10"), pair.grade, true, staleFeed);
         }
         view.lines.sort(Comparator.comparingInt((Line x) -> x.shift).thenComparing(x -> x.grade)
                 .thenComparingInt(x -> x.from == 0 ? 100 : x.from));

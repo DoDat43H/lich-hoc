@@ -12,7 +12,7 @@ const C = {
 
 function parsePair(raw) {
   if (typeof raw !== 'string' || raw.length > 60) return null;
-  const trimmed = raw.trim().toUpperCase().replace(/[&?]DAY=TOMORROW/g,'').replace(/\|TOMORROW/g,'');
+  const trimmed = raw.trim().toUpperCase().replace(/[&?|]DAY=(TOMORROW|TODAY)/g,'').replace(/\|(TOMORROW|TODAY)/g,'');
   if (!trimmed) return null;
   const p = trimmed.split(/\s*[+|,]\s*/);
   if (p.length === 1 && OPTIONS.k43.includes(p[0])) return [p[0]];
@@ -26,12 +26,14 @@ function saveDay(mode) {
   try { Keychain.set(DAY_KEY, mode === 'tomorrow' ? 'tomorrow' : 'today'); } catch { /* restricted */ }
 }
 function parseParamDay() {
-  if (args.queryParameters && args.queryParameters.day === 'tomorrow') return 'tomorrow';
-  if (args.queryParameters && args.queryParameters.day === 'today') return 'today';
+  const qp = args.queryParameters && args.queryParameters.day;
+  if (qp === 'tomorrow' || qp === 'today') return qp;
   const raw = typeof args.widgetParameter === 'string' ? args.widgetParameter.trim() : '';
-  if (/^tomorrow$/i.test(raw) || /day=tomorrow|\|tomorrow/i.test(raw)) return 'tomorrow';
-  if (/^today$/i.test(raw) || /day=today|\|today/i.test(raw)) return 'today';
-  return getSavedDay();
+  if (/^tomorrow$|day=tomorrow|\|tomorrow/i.test(raw)) return 'tomorrow';
+  if (/^today$|day=today|\|today/i.test(raw)) return 'today';
+  // In widget mode a bare widget must always be Today so a stack never shows two
+  // Tomorrows just because the in-app preview day was toggled to tomorrow.
+  return 'today';
 }
 const dayVN = (time = Date.now()) => new Date(time + VN_OFFSET).toISOString().slice(0,10);
 const todayLabel = date => `${['CN','T2','T3','T4','T5','T6','T7'][new Date(`${date}T00:00:00Z`).getUTCDay()]} · ${date.slice(8,10)}/${date.slice(5,7)}`;
@@ -77,6 +79,8 @@ const known = s => s === 'fresh' || s === 'cached';
 const shifts=['morning','afternoon','evening','other'];
 function getDay(feed,pair,date) {
   const day = feed && feed.days[date];
+  // Stale means the feed itself was built on an earlier VN calendar day (not tomorrow's date).
+  const staleFeed = !!feed && feed.date !== dayVN();
   const lines=[];
   const states=pair && pair.length===1 ? ['unavailable'] : ['unavailable','unavailable'];
   if (day && pair) {
@@ -84,7 +88,7 @@ function getDay(feed,pair,date) {
     groups.forEach((group,i) => {
       const item=day[group] && day[group][pair[i]];
       if (!item || !Array.isArray(item.lessons) || !known(item.state)) return;
-      states[i]=item.state === 'fresh' && feed.date!==date ? 'cached' : item.state;
+      states[i]=item.state === 'fresh' && staleFeed ? 'cached' : item.state;
       for (const lesson of item.lessons.slice(0,30)) {
         if (typeof lesson.title!=='string' || !lesson.title.trim()) continue;
         const shift=shifts.includes(lesson.shift) ? shifts.indexOf(lesson.shift) : 3;
@@ -188,7 +192,8 @@ async function saveAndPreview(pair, dayMode = getSavedDay()) {
 }
 async function runInApp() {
   const paramPair=parsePair(args.queryParameters && args.queryParameters.pair);
-  const paramDay=(args.queryParameters && args.queryParameters.day === 'tomorrow') ? 'tomorrow' : getSavedDay();
+  const qpDay = args.queryParameters && args.queryParameters.day;
+  const paramDay = (qpDay === 'tomorrow' || qpDay === 'today') ? qpDay : getSavedDay();
   if (paramPair) {
     const confirm=new Alert(); confirm.title='Lưu lớp cho widget?'; confirm.message=`${paramPair.join(' + ')} · ${paramDay==='tomorrow'?'Ngày mai':'Hôm nay'}`;
     confirm.addAction('Lưu và xem trước'); confirm.addCancelAction('Huỷ');
@@ -222,7 +227,7 @@ async function runInApp() {
     else { const a=new Alert(); a.title='Đã đổi ngày xem'; a.message=`Widget sẽ hiển thị lịch ${nextDay==='tomorrow'?'Ngày mai':'Hôm nay'}.`; a.addAction('OK'); await a.presentAlert(); }
   } else if(action===3) {
     const guide=new Alert(); guide.title='Stack Hôm nay + Ngày mai';
-    guide.message='1) Thêm widget Scriptable cỡ vừa, chọn script Lịch học hôm nay (trang Hôm nay).\n2) Thêm widget Scriptable thứ hai, Sửa tiện ích → Script chọn Lịch học hôm nay, ô Parameter nhập: tomorrow\n3) Kéo một widget chồng lên widget kia để tạo stack.\n4) Vuốt qua lại trên stack để đổi Hôm nay ↔ Ngày mai. Hai widget dùng chung lớp đã lưu.';
+    guide.message='1) Thêm widget Scriptable cỡ vừa, chọn script Lịch học hôm nay và để trống ô Parameter (hoặc nhập: today) → trang Hôm nay.\n2) Thêm widget Scriptable thứ hai, Sửa tiện ích → Script chọn Lịch học hôm nay, ô Parameter nhập: tomorrow\n3) Kéo một widget chồng lên widget kia để tạo stack.\n4) Vuốt qua lại trên stack để đổi Hôm nay ↔ Ngày mai. Hai trang độc lập, cùng dùng lớp đã lưu.';
     guide.addAction('Đã hiểu'); await guide.presentAlert();
   } else if(action===4 && prev) {
     const w=draw(prev,await loadFeed(),'medium',curDay); Script.setWidget(w); await w.presentMedium();

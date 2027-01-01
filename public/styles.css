@@ -28,7 +28,7 @@ html.dark {
   --white: #14201a;
   --text: #eaf4ed;
   --muted: #a3b8ab;
-  --faint: #7c9485;
+  --faint: #8aa392;
   --line: #24382c;
   --green: #4cd098;
   --green-dark: #38b880;
@@ -96,6 +96,9 @@ html.dark .source-tile small { color: var(--faint); }
 html.dark .source-tile:is([data-status='cached'],[data-status='unavailable'],[data-status='not-published']) p { color: #e8c47c; }
 html.dark .grade-date-note { border-top-color: var(--line); color: var(--faint); }
 html.dark .notice { background: #262014; border-color: #3d321c; color: #e8c47c; }
+html.dark .button:not(.install-button):not(.back-today) { background: #246645; border-color: #358058; color: #ffffff; }
+html.dark .button:not(.install-button):not(.back-today):hover { background: #2c7852; border-color: #469a6c; }
+html.dark .day-meta:not(.is-current) { color: #8aa392; }
 html.dark .upcoming { background: #16261e; border-color: #243a2c; }
 html.dark .upcoming:hover { background: #1c3024; border-color: #345441; }
 html.dark .upcoming strong { color: var(--text); }

@@ -24,18 +24,20 @@ public final class RefreshReceiver extends BroadcastReceiver {
 
     @Override public void onReceive(Context context, Intent intent) {
         String action = intent == null ? null : intent.getAction();
-        if (ACTION_PINNED.equals(action)) {
-            Toast.makeText(context, "Đã thêm widget Lịch học hôm nay ra màn hình chính!", Toast.LENGTH_LONG).show();
-            ScheduleWidget.renderAll(context);
-            RefreshJob.ensurePeriodic(context);
-            trigger(context, true);
-            return;
-        }
-        if (ACTION_REFRESH.equals(action)) {
-            ScheduleWidget.renderAll(context);
-            RefreshJob.ensurePeriodic(context);
-            trigger(context, true);
-        }
+        try {
+            if (ACTION_PINNED.equals(action)) {
+                Toast.makeText(context, "Đã thêm widget Lịch học hôm nay ra màn hình chính!", Toast.LENGTH_LONG).show();
+                ScheduleWidget.renderAll(context);
+                RefreshJob.ensurePeriodic(context);
+                trigger(context, true);
+                return;
+            }
+            if (ACTION_REFRESH.equals(action)) {
+                ScheduleWidget.renderAll(context);
+                RefreshJob.ensurePeriodic(context);
+                trigger(context, true);
+            }
+        } catch (Exception ignored) { }
     }
 
     private void trigger(Context context, boolean manual) {
@@ -45,10 +47,11 @@ public final class RefreshReceiver extends BroadcastReceiver {
             return;
         }
         final PendingResult pending = goAsync();
+        if (pending == null) return;
         new Thread(() -> {
             try { work.get(8, TimeUnit.SECONDS); }
             catch (Exception ignored) { }
-            finally { pending.finish(); }
+            finally { try { pending.finish(); } catch (Exception ignored) { } }
         }, "widget-refresh-receiver").start();
     }
 }

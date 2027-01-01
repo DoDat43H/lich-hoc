@@ -1,4 +1,4 @@
-import { CLASS_IDS, DAY_NAMES, DAY_SHORT, SHIFTS, PORTAL, todayVN, clockVN, daysBetween, dayIndex, addDays, monday, weekDates, shortDate, fullDate, periodLabel, validDate } from './calendar.mjs';
+import { CLASS_IDS, DAY_NAMES, DAY_SHORT, SHIFTS, PORTAL, todayVN, clockVN, daysBetween, dayIndex, addDays, monday, weekDates, shortDate, fullDate, periodLabel, validDate, parseWidgetHash } from './calendar.mjs';
 import { readPublication, publishedState } from './published.mjs';
 import { grade10Code, grade10Codes, grade10Day, readGrade10 } from './grade10.mjs';
 
@@ -29,25 +29,27 @@ let chosenK43 = !!pin;
 let gradePin = get(gradePickKey);
 if (!grade10Code(gradePin)) gradePin = null;
 let gradeId = gradePin;
+let today = todayVN();
+let tomorrow = addDays(today, 1);
+let active = today;
 // A widget tap can open the timetable in a different browser profile. Use its
 // pair for this view only; only a manual class pick changes remembered classes.
 function applyWidgetLink() {
-  const hash = location.hash;
-  if (!hash.startsWith('#widget=') && hash !== '#tomorrow') return false;
-  try {
-    const raw = hash.startsWith('#widget=') ? hash.slice(8).split('&')[0] : '';
-    const classes = decodeURIComponent(raw).split(/[+,]/).map(s => s.trim().toUpperCase()).filter(Boolean);
-    const k43 = classes.find(c => classIds.has(c));
-    const g10 = classes.find(c => grade10Code(c));
+  const link = parseWidgetHash(location.hash, todayVN());
+  if (!link) return false;
+  const classes = link.classes || [];
+  const k43 = classes.find(c => classIds.has(c));
+  const g10 = classes.find(c => grade10Code(c));
+  if (link.classes) {
     if (k43) { classId = k43; chosenK43 = true; }
     if (g10) gradeId = g10;
     else if (classes.length) gradeId = null;
-    if (hash.includes('day=tomorrow') || hash.includes('|tomorrow') || hash === '#tomorrow') {
-      active = addDays(todayVN(), 1);
-    }
-    return true;
-  } catch { /* invalid widget link: retain original choices */ }
-  return false;
+  }
+  // Every widget link explicitly targets Today or Tomorrow, including hash changes
+  // from an already-open tab (never leave a previous Tomorrow/date selection stuck).
+  const vnToday = todayVN();
+  active = link.day === 'tomorrow' ? addDays(vnToday, 1) : vnToday;
+  return true;
 }
 applyWidgetLink();
 let grade;
@@ -60,9 +62,6 @@ try {
   if (saved) { grade = readGrade10(JSON.parse(saved)); gradeSavedAt = grade.attemptedAt; }
 } catch { /* stale or unavailable storage */ }
 const combined = () => chosenK43 && !!gradeId;
-let today = todayVN();
-let tomorrow = addDays(today, 1);
-let active = today;
 
 // Theme (Sáng / Tối)
 function applyTheme(theme) {

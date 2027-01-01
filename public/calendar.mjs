@@ -30,3 +30,25 @@ export function weekDates(date) { return Array.from({ length: 7 }, (_, i) => add
 export function shortDate(date) { return `${date.slice(8, 10)}/${date.slice(5, 7)}`; }
 export function fullDate(date) { return `${DAY_NAMES[dayIndex(date)]}, ${+date.slice(8, 10)} tháng ${+date.slice(5, 7)} năm ${date.slice(0, 4)}`; }
 export function periodLabel(a, b) { return a && (+b > +a ? `Tiết ${a}–${b}` : `Tiết ${a}`); }
+
+// Parse links opened from home-screen widgets: #widget=43H+10A12&day=tomorrow, #tomorrow, etc.
+export function parseWidgetHash(hash, today = todayVN()) {
+  if (typeof hash !== 'string' || !hash) return null;
+  const h = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (h === 'tomorrow') return { k43:null, grade10:null, day:'tomorrow' };
+  if (h === 'today') return { k43:null, grade10:null, day:'today' };
+  if (!h.startsWith('widget=')) return null;
+  try {
+    const body = h.slice(7);
+    const [pairPart = '', ...queryParts] = body.split('&');
+    const query = new URLSearchParams(queryParts.join('&'));
+    let decoded = decodeURIComponent(pairPart);
+    const pipeDay = (decoded.match(/\|(.*)$/) || [])[1];
+    decoded = decoded.split('|')[0];
+    const classes = decoded.split(/[+,\s]/).map(c => c.trim().toUpperCase()).filter(Boolean);
+    const dayParam = (query.get('day') || pipeDay || '').toLowerCase();
+    return { classes, day: dayParam === 'tomorrow' ? 'tomorrow' : 'today', today };
+  } catch {
+    return null;
+  }
+}

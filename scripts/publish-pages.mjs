@@ -115,7 +115,7 @@ export async function writeStaticSite(destination, publication) {
   await writeFile(join(destination,'data','widget-v1.json'),JSON.stringify(makeWidgetFeed(publication)));
   // Bump the service worker shell only when its application code changes, not for every fetch of the timetable.
   const hash = createHash('sha256');
-  for (const file of ['index.html','app.mjs','published.mjs','calendar.mjs','grade10.mjs','styles.css','manifest.webmanifest','sw.js','assets/fern.webp','assets/fonts.css','assets/logo.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png','assets/apple-touch-icon.png']) {
+  for (const file of ['index.html','app.mjs','published.mjs','calendar.mjs','grade10.mjs','styles.css','manifest.webmanifest','sw.js','assets/fern.webp','assets/fonts.css','assets/logo.svg','assets/icon-192.png','assets/icon-512.png','assets/icon-maskable.png','assets/apple-touch-icon.png','widget/index.html','widget/setup.mjs','widget/setup.css']) {
     hash.update(await readFile(join(destination,file)));
   }
   const swPath = join(destination,'sw.js');

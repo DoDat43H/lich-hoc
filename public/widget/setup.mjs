@@ -1,4 +1,8 @@
 import { CLASS_IDS, todayVN, addDays } from '../calendar.mjs';
+
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {});
+}
 import { GRADE10_CLASS_IDS, grade10Code } from '../grade10.mjs';
 
 const $ = id => document.getElementById(id);
@@ -145,10 +149,11 @@ function renderPreview(sel) {
   lines.sort((a,b) => (a.shift < 0 ? 3 : a.shift) - (b.shift < 0 ? 3 : b.shift) || a.grade - b.grade || a.from - b.from);
 
   const ks = known(kEntry?.state), gs = sel.grade ? known(gEntry?.state) : true;
+  const isSaved = kEntry?.state === 'cached' || (sel.grade && gEntry?.state === 'cached');
   if (!ks && !gs) subEl.textContent = `Chưa có lịch của cả hai lớp · ${dayLabel}`;
   else if (!ks) subEl.textContent = `${sel.k43} chưa có lịch ${dayLabel.toLowerCase()}`;
   else if (sel.grade && !gs) subEl.textContent = `${sel.grade} chưa có lịch ${dayLabel.toLowerCase()}`;
-  else subEl.textContent = sel.grade ? `Theo giờ Việt Nam · ${dayLabel}` : `Chỉ xem Khóa 43 · ${dayLabel}`;
+  else subEl.textContent = isSaved ? `Đang xem bản lưu · ${dayLabel}` : sel.grade ? `Theo giờ Việt Nam · ${dayLabel}` : `Chỉ xem Khóa 43 · ${dayLabel}`;
 
   rowsEl.textContent = '';
   if (!lines.length) {
@@ -174,11 +179,12 @@ function render() {
   const sel = currentPair();
   const pair = sel ? sel.code : '';
   const dayParam = dayMode === 'tomorrow' ? '&day=tomorrow' : '';
+  const iosDayParam = `&day=${dayMode === 'tomorrow' ? 'tomorrow' : 'today'}`;
   code.value = pair;
   $('copy-pair').disabled = !pair;
   for (const id of ['send-android','send-ios']) $(id).hidden = !pair;
   $('send-android').href = `lichhoc-widget://setup?pair=${encodeURIComponent(pair)}${dayParam}`;
-  $('send-ios').href = `scriptable:///run?scriptName=${encodeURIComponent('Lịch học hôm nay')}&pair=${encodeURIComponent(pair)}${dayParam}`;
+  $('send-ios').href = `scriptable:///run?scriptName=${encodeURIComponent('Lịch học hôm nay')}&pair=${encodeURIComponent(pair)}${iosDayParam}`;
   $('pair-status').textContent = pair
     ? `Đã có mã ${pair}${dayMode === 'tomorrow' ? ' · Xem Ngày mai' : ''}. Sao chép hoặc bấm nút mở nhanh bên dưới sau khi cài ứng dụng.`
     : 'Mã chỉ chứa tên lớp đã chọn. Không cần đăng nhập.';

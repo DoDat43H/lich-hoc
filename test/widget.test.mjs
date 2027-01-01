@@ -21,14 +21,14 @@ class Stack {
   setPadding(){}
 }
 class DateStub extends Date { static now() { return this.stamp; } }
-async function ios({ stamp, store=new Map(), disk=new Map(), offline=false, family='medium', args={}, inApp=false, choices=[] }) {
+async function ios({ stamp, store=new Map(), disk=new Map(), offline=false, family='medium', args={}, inApp=false, choices=[], feedOverride=feed }) {
   class Clock extends DateStub { static stamp = Date.parse(stamp); }
   let rendered, complete=0;
   const reqs=[];
   const seen=[];
   class Request {
     constructor(url){ reqs.push(url); this.response={statusCode:200}; }
-    async loadString(){ if(offline) throw Error('offline'); return JSON.stringify(feed); }
+    async loadString(){ if(offline) throw Error('offline'); return JSON.stringify(feedOverride); }
   }
   class Alert {
     actions=[];
@@ -111,4 +111,45 @@ test('Scriptable không nhận lớp ngoài phạm vi hoặc hiển thị lịch
   const outside = await ios({args:{widgetParameter:'43H+10A12'},stamp:'2027-01-22T01:00:00Z'});
   assert.match(outside.texts,/Chưa có dữ liệu cho ngày này/);
   assert.doesNotMatch(outside.texts,/Kỹ năng giao tiếp/);
+});
+
+test('stack iOS: trang để trống Parameter luôn là Hôm nay, không bị Keychain ngày mai làm lẫn trang', async () => {
+  const stamp = '2026-12-27T17:05:00Z'; // VN: 2026-12-28 (Monday)
+  const shared = new Map([['vn.lichhoc.widget.pair.v1','43K+10A10'],['vn.lichhoc.widget.day.v1','tomorrow']]);
+  const pageToday = await ios({ stamp, store:shared, args:{ widgetParameter:'' } });
+  assert.match(pageToday.texts, /LỊCH HÔM NAY/);
+  assert.doesNotMatch(pageToday.texts, /LỊCH NGÀY MAI/);
+  assert.equal(pageToday.widget.url, 'https://dodat43h.github.io/lich-hoc/#widget=43K+10A10');
+
+  const pageTomorrow = await ios({ stamp, store:shared, args:{ widgetParameter:'tomorrow' } });
+  assert.match(pageTomorrow.texts, /LỊCH NGÀY MAI/);
+  assert.equal(pageTomorrow.widget.url, 'https://dodat43h.github.io/lich-hoc/#widget=43K+10A10&day=tomorrow');
+
+  // Explicit today via query parameters in Scriptable run link works too.
+  const explicit = await ios({ inApp:true, stamp, store:new Map([['vn.lichhoc.widget.pair.v1','43K+10A10']]), args:{ queryParameters:{ pair:'43K+10A10', day:'today' } }, choices:[0] });
+  assert.equal(explicit.store.get('vn.lichhoc.widget.day.v1'), 'today');
+});
+
+test('widget Ngày mai hiển thị là dữ liệu mới khi feed build hôm nay, chỉ báo bản lưu khi feed cũ hoặc mất mạng', async () => {
+  const clone = JSON.parse(JSON.stringify(feed));
+  clone.date = '2026-12-27';
+  clone.checkedAt = '2026-12-27T17:05:00.000Z';
+  for (const group of ['k43','grade10']) {
+    for (const entry of Object.values(clone.days['2026-12-28'][group])) {
+      if (entry.state === 'fresh') entry.state = 'fresh';
+      else if (entry.lessons?.length) entry.state = 'fresh';
+    }
+  }
+  const store = new Map([['vn.lichhoc.widget.pair.v1','43K+10A10']]);
+  // Online, feed built on today's VN date (2026-12-27) -> tomorrow (2026-12-28) is fresh, not cached.
+  const fresh = await ios({ stamp:'2026-12-27T08:00:00Z', store, feedOverride:clone, args:{ widgetParameter:'tomorrow' } });
+  assert.match(fresh.texts, /LỊCH NGÀY MAI/);
+  assert.match(fresh.texts, /Kỹ năng giao tiếp/);
+  assert.doesNotMatch(fresh.texts, /bản lưu|Bản lưu/);
+
+  // Feed from previous VN day (stale snapshot) -> marked Bản lưu even when online.
+  const staleFeed = JSON.parse(JSON.stringify(clone));
+  staleFeed.date = '2026-12-26';
+  const stale = await ios({ stamp:'2026-12-27T08:00:00Z', store, feedOverride:staleFeed, args:{ widgetParameter:'tomorrow' } });
+  assert.match(stale.texts, /bản lưu|Bản lưu/);
 });
