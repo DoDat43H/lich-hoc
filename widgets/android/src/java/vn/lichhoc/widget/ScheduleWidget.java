@@ -139,11 +139,12 @@ public final class ScheduleWidget extends AppWidgetProvider {
     }
 
     static int maxRows(int heightDp) {
-        // StackView trong layout_schedule_stack chiếm phần còn lại sau thanh tiêu đề (~45dp) và padding của AppWidgetHostView (~8–10dp);
-        // StackView đo thẻ con bằng childHeight = 0.9 * stackHeight (AT_MOST).
-        int childHeightPx = Math.round(0.9f * (heightDp - 55));
-        int budget = heightDp >= 155 ? childHeightPx - 54 : childHeightPx - 39;
-        int rows = (int) Math.floor(budget / 25d);
+        // StackView cao = heightDp - 45 (sau tiêu đề 28dp, padding và margin) và đo thẻ con bằng 0.9 * stackHeight (AT_MOST).
+        // Dự phòng thêm 10dp cho padding riêng của AppWidgetHostView trên từng launcher.
+        // Chiều cao phần đầu thẻ cố định trong XML: padding 3+2=5 + hàng tiêu đề 20 + stack_info (14 + margin 1+1) = 41dp.
+        // Mỗi hàng lịch widget_row cao 21dp + margin dưới 2dp = 23dp; không dùng footer nên ngân sách không phụ thuộc cỡ chữ.
+        int cardBudget = Math.round(0.9f * Math.max(0, heightDp - 45)) - 10;
+        int rows = (int) Math.floor((cardBudget - 41) / 23d);
         return Math.max(1, Math.min(7, rows));
     }
 
@@ -161,24 +162,19 @@ public final class ScheduleWidget extends AppWidgetProvider {
         card.setTextViewText(R.id.stack_heading, isTomorrow ? "Lịch ngày mai" : "Lịch hôm nay");
         card.setTextViewText(R.id.stack_date, ScheduleData.label(date));
         String status = day.status(pair, fromDisk);
-        card.setTextViewText(R.id.stack_info, pair == null ? status : pair.title() + " · " + status);
-        card.setContentDescription(R.id.stack_info, pair == null ? "Chưa chọn lớp"
-            : pair.code() + ". " + (isTomorrow ? "Ngày mai" : "Hôm nay") + ". " + status);
 
         card.removeAllViews(R.id.stack_rows);
+        // Thông tin phụ và số tiết còn lại (+N mục) đặt gọn trong stack_info có chiều cao cố định.
+        // Nhờ đó dù widget nhỏ cỡ nào cũng không cắt đáy thẻ và không bao giờ ẩn âm thầm các tiết còn lại.
         card.setTextViewText(R.id.stack_footer, "");
         card.setViewVisibility(R.id.stack_footer, View.GONE);
 
-        boolean showFooter = heightDp >= 155;
         if (day.lines.isEmpty()) {
             String emptyText = day.empty(pair);
             if (isTomorrow && emptyText != null) emptyText = emptyText.replace("hôm nay", "ngày mai");
-            if (showFooter) {
-                card.setTextViewText(R.id.stack_footer, emptyText);
-                card.setViewVisibility(R.id.stack_footer, View.VISIBLE);
-            } else {
-                card.setTextViewText(R.id.stack_info, emptyText);
-            }
+            card.setTextViewText(R.id.stack_info, emptyText);
+            card.setContentDescription(R.id.stack_info, (pair == null ? "Chưa chọn lớp" : pair.code()) + ". "
+                + (isTomorrow ? "Ngày mai" : "Hôm nay") + ". " + emptyText);
         } else {
             List<ScheduleData.Line> shown = new ArrayList<>(day.lines.subList(0, Math.min(max, day.lines.size())));
             if (pair != null && pair.hasGrade() && shown.size() >= 2
@@ -195,10 +191,14 @@ public final class ScheduleWidget extends AppWidgetProvider {
                 row.setTextViewText(R.id.row_period, line.period());
                 card.addView(R.id.stack_rows, row);
             }
-            if (showFooter && day.lines.size() > shown.size()) {
-                card.setTextViewText(R.id.stack_footer, "+" + (day.lines.size() - shown.size()) + " mục · Chạm để xem");
-                card.setViewVisibility(R.id.stack_footer, View.VISIBLE);
-            }
+            int remaining = day.lines.size() - shown.size();
+            String infoText = remaining > 0
+                ? "+" + remaining + " mục" + (pair == null ? "" : " · " + pair.title())
+                : (pair == null ? status : pair.title() + " · " + status);
+            card.setTextViewText(R.id.stack_info, infoText);
+            card.setContentDescription(R.id.stack_info, (pair == null ? "Chưa chọn lớp" : pair.code()) + ". "
+                + (isTomorrow ? "Ngày mai" : "Hôm nay") + ". "
+                + (remaining > 0 ? "Hiện " + shown.size() + " của " + day.lines.size() + " tiết. Chạm để xem đủ. " : "") + status);
         }
 
         Intent fillIn = new Intent();
@@ -218,6 +218,12 @@ public final class ScheduleWidget extends AppWidgetProvider {
         try { RefreshJob.ensurePeriodic(context); } catch (Exception ignored) { }
         try { fetchInBroadcast(context, false); } catch (Exception ignored) { }
     }
+
+    @Override public void onEnabled(Context context) {
+        super.onEnabled(context);
+        try { RefreshJob.ensurePeriodic(context); } catch (Exception ignored) { }
+    }
+
 
     private void fetchInBroadcast(Context context, boolean manual) {
         if (WidgetStore.pair(context) == null) return;
@@ -244,6 +250,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
 
     @Override public void onDisabled(Context context) {
         try { RefreshJob.cancel(context); } catch (Exception ignored) { }
+        try { RefreshReceiver.cancelMidnightAlarm(context); } catch (Exception ignored) { }
     }
 
     @Override public void onDeleted(Context context, int[] ids) {

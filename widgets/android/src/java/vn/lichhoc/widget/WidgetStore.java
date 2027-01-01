@@ -23,7 +23,7 @@ final class WidgetStore {
     private static final int MAX_BYTES = 600000;
     private static final ExecutorService FETCH = Executors.newSingleThreadExecutor();
     private static Future<?> pending;
-    private static long lastAttempt;
+    private static volatile long lastSuccess;
     private static volatile Feed current;
     static final class Feed {
         final JSONObject data;
@@ -52,12 +52,16 @@ final class WidgetStore {
             return new Feed(ScheduleData.parseFeed(new String(bytes,StandardCharsets.UTF_8)),true);
         } catch (Exception unavailable) { return new Feed(null,true); }
     }
+    // Chỉ tính khoảng chờ từ lần tải THÀNH CÔNG gần nhất. Nếu tải lỗi mạng thì cho thử lại ngay,
+    // tránh chặn thao tác Lưu lớp hoặc bấm Làm mới của người dùng ngay sau một lần tải lỗi.
+    static boolean isThrottled(boolean manual, long nowMs, long lastSuccessMs) {
+        return lastSuccessMs > 0 && nowMs - lastSuccessMs < (manual ? 3000L : 45000L);
+    }
     static synchronized Future<?> refresh(Context context, boolean manual) {
         if (pending != null && !pending.isDone()) return pending;
         Context app = context.getApplicationContext();
         long now = System.currentTimeMillis();
-        if (now - lastAttempt < (manual ? 8000L : 55000L)) return null;
-        lastAttempt = now;
+        if (isThrottled(manual, now, lastSuccess)) return null;
         pending = FETCH.submit(() -> {
             Feed before = read(app);
             HttpURLConnection conn = null;
@@ -80,6 +84,7 @@ final class WidgetStore {
                     bytes=buffer.toByteArray();
                 }
                 JSONObject data=ScheduleData.parseFeed(new String(bytes,StandardCharsets.UTF_8));
+                lastSuccess=System.currentTimeMillis();
                 if (before.data != null && Instant.parse(data.getString("checkedAt")).isBefore(Instant.parse(before.data.getString("checkedAt")))) {
                     current=new Feed(before.data,true);
                 } else {

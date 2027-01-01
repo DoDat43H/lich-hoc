@@ -13,6 +13,9 @@ public final class RefreshJob extends JobService {
     private static final int PERIODIC=10653, NOW=10654;
     static void ensurePeriodic(Context context) {
         try {
+            RefreshReceiver.ensureMidnightAlarm(context);
+        } catch (Exception ignored) { }
+        try {
             if (WidgetStore.pair(context)==null || !ScheduleWidget.hasWidgets(context)) return;
             JobScheduler scheduler=context.getSystemService(JobScheduler.class);
             if (scheduler!=null && scheduler.getPendingJob(PERIODIC)==null) {
@@ -40,7 +43,7 @@ public final class RefreshJob extends JobService {
     @Override public boolean onStartJob(JobParameters params) {
         if (WidgetStore.pair(this)==null) return false;
         Future<?> work=WidgetStore.refresh(this,params.getExtras().getBoolean("manual",false));
-        if (work==null) return false;
+        if (work==null) { ScheduleWidget.renderAll(this); return false; }
         new Thread(() -> {
             try { work.get(); } catch (Exception ignored) { }
             jobFinished(params,false);
