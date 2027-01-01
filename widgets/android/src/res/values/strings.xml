@@ -1,7 +1,7 @@
 <resources>
   <string name="app_name">Widget Lịch học</string>
   <string name="widget_name">Lịch học hôm nay</string>
-  <string name="widget_description">Lịch Khóa 43 và Khối 10 theo giờ Việt Nam. Widget 2 trang như stack: Hôm nay ‹ › Ngày mai.</string>
+  <string name="widget_description">Lịch Khóa 43 và Khối 10 theo giờ Việt Nam. Kéo thẻ lên/xuống để đổi Hôm nay ↔ Ngày mai.</string>
   <style name="WidgetAppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:fontFamily">sans</item>
     <item name="android:windowBackground">#F4F6F0</item>

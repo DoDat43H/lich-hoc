@@ -8,14 +8,19 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
@@ -24,16 +29,27 @@ public final class ScheduleWidget extends AppWidgetProvider {
     private static final String MIUI_UPDATE = "miui.appwidget.action.APPWIDGET_UPDATE";
     private static final String ACTION_FLIP = "vn.lichhoc.widget.FLIP";
     private static final String EXTRA_ID = "widget-id";
+    private static final String EXTRA_PAGE = "target-page";
     private static final String EXTRA_DIR = "flip-dir";
+    private static final Handler UI = new Handler(Looper.getMainLooper());
+    private static final Map<Integer, Runnable> PENDING_SETTLE = new HashMap<>();
 
     @Override public void onReceive(Context context, Intent intent) {
         if (intent != null && ACTION_FLIP.equals(intent.getAction())) {
             int id = intent.getIntExtra(EXTRA_ID, -1);
-            int dir = intent.getIntExtra(EXTRA_DIR, 1);
             try {
-                if (id >= 0) flip(context, id, dir);
+                if (id >= 0) {
+                    if (intent.hasExtra(EXTRA_PAGE)) {
+                        int target = intent.getIntExtra(EXTRA_PAGE, 0) == 1 ? 1 : 0;
+                        showPage(context, id, target);
+                    } else {
+                        // Tương thích PendingIntent cũ trước khi launcher làm mới nút bấm.
+                        int current = WidgetStore.page(context, id, WidgetStore.dayMode(context));
+                        showPage(context, id, 1 - current);
+                    }
+                }
             } catch (Exception failure) {
-                Log.w(TAG, "Không lật được trang widget", failure);
+                Log.w(TAG, "Không đổi được trang widget", failure);
             }
             return;
         }
@@ -50,33 +66,153 @@ public final class ScheduleWidget extends AppWidgetProvider {
         super.onReceive(context, intent);
     }
 
-    private static void flip(Context context, int id, int dir) {
-        int current = WidgetStore.page(context, id, WidgetStore.dayMode(context));
-        int next = 1 - current; // 2 trang: ‹ và › đều đổi qua lại giữa Hôm nay và Ngày mai
-        WidgetStore.savePage(context, id, next);
-        // Luôn gửi full updateAppWidget (không partiallyUpdateAppWidget): launcher lưu lại đúng
-        // trạng thái trang đang hiện, reapply/restore/reboot không bị lệch trạng thái.
-        update(context, AppWidgetManager.getInstance(context), id);
+    private static void showPage(Context context, int id, int page) {
+        WidgetStore.savePage(context, id, page);
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        update(context, manager, id, page);
+        if (Build.VERSION.SDK_INT < 31) scheduleSettle(context, id, page);
     }
 
-    private static void showPage(RemoteViews views, int page) {
-        views.setViewVisibility(R.id.page_today, page == 0 ? View.VISIBLE : View.GONE);
-        views.setViewVisibility(R.id.page_tomorrow, page == 1 ? View.VISIBLE : View.GONE);
-        views.setTextViewText(R.id.widget_dots, page == 0 ? "● ○" : "○ ●");
-        views.setContentDescription(R.id.widget_dots, page == 0 ? "Trang hôm nay, 1 trên 2" : "Trang ngày mai, 2 trên 2");
+    // API 26–30 dùng RemoteViewsService (kết nối adapter bất đồng bộ khi widget vừa tạo mới):
+    // gửi lại đúng trang đích một lần sau khi adapter đã gắn để không bị về trang 0 do đợi kết nối.
+    private static void scheduleSettle(Context context, int id, int page) {
+        final Context app = context.getApplicationContext();
+        synchronized (PENDING_SETTLE) {
+            Runnable old = PENDING_SETTLE.remove(id);
+            if (old != null) UI.removeCallbacks(old);
+            Runnable task = new Runnable() {
+                @Override public void run() {
+                    synchronized (PENDING_SETTLE) { PENDING_SETTLE.remove(id); }
+                    try {
+                        AppWidgetManager manager = AppWidgetManager.getInstance(app);
+                        for (int existing : manager.getAppWidgetIds(new ComponentName(app, ScheduleWidget.class))) {
+                            if (existing == id) {
+                                update(app, manager, id, page);
+                                return;
+                            }
+                        }
+                    } catch (Exception failure) {
+                        Log.w(TAG, "Không chốt được trang widget sau khi gắn adapter", failure);
+                    }
+                }
+            };
+            PENDING_SETTLE.put(id, task);
+            UI.postDelayed(task, 800L);
+        }
     }
 
-    private static PendingIntent flipIntent(Context context, int id, int dir) {
+    private static PendingIntent flipIntent(Context context, int id, int page) {
         Intent intent = new Intent(context, ScheduleWidget.class).setAction(ACTION_FLIP)
-            .putExtra(EXTRA_ID, id).putExtra(EXTRA_DIR, dir);
-        int requestCode = id * 100 + (dir < 0 ? 1 : 2);
+            .putExtra(EXTRA_ID, id).putExtra(EXTRA_PAGE, page == 1 ? 1 : 0);
+        int requestCode = id * 100 + (page == 1 ? 22 : 21);
         return PendingIntent.getBroadcast(context, requestCode, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    private static Intent stackServiceIntent(Context context, int id) {
+        return new Intent(context, ScheduleStackService.class)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .setData(Uri.parse("lichhoc://stack/" + id));
+    }
+
+    private static PendingIntent stackTemplateIntent(Context context, int id) {
+        // Để data trống trong template và truyền URL ngày cụ thể qua FillInIntent:
+        // fillIn của data luôn được hệ thống nhận khi template chưa gán data.
+        // Template phải mutable trên Android 12+ để PendingIntent nhận FillInIntent.
+        Intent template = new Intent(Intent.ACTION_VIEW);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+        return PendingIntent.getActivity(context, id * 100 + 10, template, flags);
+    }
+
+    // Tách lớp dùng API 31+ để classloader trên Android 8–11 không bao giờ nạp RemoteCollectionItems.
+    private static final class Api31Stack {
+        static void attach(RemoteViews widget, int stackId, RemoteViews todayCard, RemoteViews tomorrowCard) {
+            RemoteViews.RemoteCollectionItems items = new RemoteViews.RemoteCollectionItems.Builder()
+                .addItem(0L, todayCard)
+                .addItem(1L, tomorrowCard)
+                .setViewTypeCount(1)
+                .setHasStableIds(true)
+                .build();
+            widget.setRemoteAdapter(stackId, items);
+        }
+    }
+
+    static int maxRows(int heightDp) {
+        // StackView trong widget_schedule chiếm phần còn lại sau thanh tiêu đề (~45dp) và padding của AppWidgetHostView (~8–10dp);
+        // StackView đo thẻ con bằng childHeight = 0.9 * stackHeight (AT_MOST).
+        int childHeightPx = Math.round(0.9f * (heightDp - 55));
+        int budget = heightDp >= 155 ? childHeightPx - 54 : childHeightPx - 39;
+        int rows = (int) Math.floor(budget / 25d);
+        return Math.max(1, Math.min(7, rows));
+    }
+
+    static RemoteViews buildCard(Context context, ScheduleData.Pair pair, WidgetStore.Feed feed,
+                                 LocalDate date, boolean isTomorrow, int max, int widthDp, int heightDp) {
+        RemoteViews card = new RemoteViews(context.getPackageName(), R.layout.widget_stack_page);
+        float density = context.getResources().getDisplayMetrics().density;
+        // StackView đo thẻ bằng AT_MOST: đặt minHeight (setMinimumHeight có @RemotableViewMethod mọi API)
+        // cùng minWidth trong XML để thẻ luôn giữ tỉ lệ chồng thẻ mặc định 10% của StackView, không co theo chữ.
+        int minHeightPx = Math.round(Math.max(52, Math.round(0.9f * (heightDp - 45))) * density);
+        card.setInt(R.id.stack_page_root, "setMinimumHeight", minHeightPx);
+        org.json.JSONObject data = feed == null ? null : feed.data;
+        boolean fromDisk = feed == null || feed.fromDisk;
+        ScheduleData.Day day = ScheduleData.day(data, pair, date);
+        card.setTextViewText(R.id.stack_heading, isTomorrow ? "Lịch ngày mai" : "Lịch hôm nay");
+        card.setTextViewText(R.id.stack_date, ScheduleData.label(date));
+        String status = day.status(pair, fromDisk);
+        card.setTextViewText(R.id.stack_info, pair == null ? status : pair.title() + " · " + status);
+        card.setContentDescription(R.id.stack_info, pair == null ? "Chưa chọn lớp"
+            : pair.code() + ". " + (isTomorrow ? "Ngày mai" : "Hôm nay") + ". " + status);
+
+        card.removeAllViews(R.id.stack_rows);
+        card.setTextViewText(R.id.stack_footer, "");
+        card.setViewVisibility(R.id.stack_footer, View.GONE);
+
+        boolean showFooter = heightDp >= 155;
+        if (day.lines.isEmpty()) {
+            String emptyText = day.empty(pair);
+            if (isTomorrow && emptyText != null) emptyText = emptyText.replace("hôm nay", "ngày mai");
+            if (showFooter) {
+                card.setTextViewText(R.id.stack_footer, emptyText);
+                card.setViewVisibility(R.id.stack_footer, View.VISIBLE);
+            } else {
+                card.setTextViewText(R.id.stack_info, emptyText);
+            }
+        } else {
+            List<ScheduleData.Line> shown = new ArrayList<>(day.lines.subList(0, Math.min(max, day.lines.size())));
+            if (pair != null && pair.hasGrade() && shown.size() >= 2
+                    && shown.stream().allMatch(row -> row.grade == shown.get(0).grade)) {
+                day.lines.stream().filter(row -> row.grade != shown.get(0).grade).findFirst()
+                    .ifPresent(row -> shown.set(shown.size() - 1, row));
+            }
+            for (ScheduleData.Line line : shown) {
+                RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
+                row.setTextViewText(R.id.row_class, line.classCode);
+                row.setTextColor(R.id.row_class, Color.parseColor(line.grade ? "#22576D" : "#245538"));
+                row.setInt(R.id.row_root, "setBackgroundResource", line.grade ? R.drawable.row_grade : R.drawable.row_k43);
+                row.setTextViewText(R.id.row_subject, line.title);
+                row.setTextViewText(R.id.row_period, line.period());
+                card.addView(R.id.stack_rows, row);
+            }
+            if (showFooter && day.lines.size() > shown.size()) {
+                card.setTextViewText(R.id.stack_footer, "+" + (day.lines.size() - shown.size()) + " mục · Chạm để xem");
+                card.setViewVisibility(R.id.stack_footer, View.VISIBLE);
+            }
+        }
+
+        Intent fillIn = new Intent();
+        String url = pair == null
+            ? "lichhoc-widget://setup"
+            : ScheduleData.SITE + "#widget=" + pair.code() + (isTomorrow ? "&day=tomorrow" : "");
+        fillIn.setData(Uri.parse(url));
+        card.setOnClickFillInIntent(R.id.stack_page_root, fillIn);
+        return card;
+    }
+
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         for (int id : ids) {
-            try { update(context, manager, id); }
+            try { update(context, manager, id, null); }
             catch (Exception failure) { Log.w(TAG, "Lỗi dựng RemoteViews cho widget " + id, failure); }
         }
         try { RefreshJob.ensurePeriodic(context); } catch (Exception ignored) { }
@@ -102,7 +238,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
     }
 
     @Override public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        try { update(context, manager, id); }
+        try { update(context, manager, id, null); }
         catch (Exception failure) { Log.w(TAG, "Lỗi cập nhật kích thước widget " + id, failure); }
     }
 
@@ -127,7 +263,8 @@ public final class ScheduleWidget extends AppWidgetProvider {
     static void renderAll(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (int id : all(context, manager)) {
-            try { update(context, manager, id); }
+            // targetPage = null: cập nhật nội dung thẻ nhưng giữ nguyên trang user đang vuốt xem.
+            try { update(context, manager, id, null); }
             catch (Exception failure) { Log.w(TAG, "Lỗi render widget " + id, failure); }
         }
     }
@@ -135,87 +272,52 @@ public final class ScheduleWidget extends AppWidgetProvider {
     static void setInitialPage(Context context, String mode) {
         int page = "tomorrow".equals(mode) ? 1 : 0;
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        for (int id : all(context, manager)) WidgetStore.savePage(context, id, page);
-        renderAll(context);
-    }
-
-    // Chỉ thao tác trực tiếp lên các ID có sẵn trong widget_schedule.xml.
-    // Các dòng lịch được addView 1 tầng vào khung chứa tĩnh sau khi removeAllViews đúng khung đó.
-    private static void fillPage(RemoteViews widget, Context context, ScheduleData.Pair pair, WidgetStore.Feed feed,
-                                 LocalDate date, boolean isTomorrow, int max, int id) {
-        ScheduleData.Day day = ScheduleData.day(feed.data, pair, date);
-        String dayLabel = isTomorrow ? "Ngày mai" : "Hôm nay";
-        int pageId = isTomorrow ? R.id.page_tomorrow : R.id.page_today;
-        int headingId = isTomorrow ? R.id.heading_tomorrow : R.id.heading_today;
-        int dateId = isTomorrow ? R.id.date_tomorrow : R.id.date_today;
-        int infoId = isTomorrow ? R.id.info_tomorrow : R.id.info_today;
-        int rowsId = isTomorrow ? R.id.widget_rows_tomorrow : R.id.widget_rows_today;
-        int footerId = isTomorrow ? R.id.footer_tomorrow : R.id.footer_today;
-
-        widget.setTextViewText(headingId, isTomorrow ? "Lịch ngày mai" : "Lịch hôm nay");
-        widget.setTextViewText(dateId, ScheduleData.label(date));
-        widget.setTextViewText(infoId, pair == null ? day.status(null, false)
-            : pair.title() + " · " + dayLabel + " · " + day.status(pair, feed.fromDisk));
-        widget.setContentDescription(infoId, pair == null ? "Chưa chọn lớp"
-            : pair.code() + ". " + dayLabel + ". " + day.status(pair, feed.fromDisk));
-
-        widget.removeAllViews(rowsId);
-        widget.setTextViewText(footerId, "");
-        widget.setViewVisibility(footerId, View.GONE);
-
-        if (day.lines.isEmpty()) {
-            String emptyText = day.empty(pair);
-            if (isTomorrow && emptyText != null) emptyText = emptyText.replace("hôm nay", "ngày mai");
-            widget.setTextViewText(footerId, emptyText);
-            widget.setViewVisibility(footerId, View.VISIBLE);
-        } else {
-            List<ScheduleData.Line> shown = new ArrayList<>(day.lines.subList(0, Math.min(max, day.lines.size())));
-            if (pair != null && pair.hasGrade() && shown.size() >= 2
-                    && shown.stream().allMatch(row -> row.grade == shown.get(0).grade)) {
-                day.lines.stream().filter(row -> row.grade != shown.get(0).grade).findFirst()
-                    .ifPresent(row -> shown.set(shown.size() - 1, row));
-            }
-            for (ScheduleData.Line line : shown) {
-                RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.widget_row);
-                row.setTextViewText(R.id.row_class, line.classCode);
-                row.setTextColor(R.id.row_class, Color.parseColor(line.grade ? "#22576D" : "#245538"));
-                row.setInt(R.id.row_root, "setBackgroundResource", line.grade ? R.drawable.row_grade : R.drawable.row_k43);
-                row.setTextViewText(R.id.row_subject, line.title);
-                row.setTextViewText(R.id.row_period, line.period());
-                widget.addView(rowsId, row);
-            }
-            if (day.lines.size() > shown.size()) {
-                widget.setTextViewText(footerId, "+" + (day.lines.size() - shown.size()) + " mục · Chạm để xem lịch đầy đủ");
-                widget.setViewVisibility(footerId, View.VISIBLE);
-            }
+        for (int id : all(context, manager)) {
+            WidgetStore.savePage(context, id, page);
+            try { update(context, manager, id, page); }
+            catch (Exception failure) { Log.w(TAG, "Lỗi đặt trang ban đầu cho widget " + id, failure); }
+            if (Build.VERSION.SDK_INT < 31) scheduleSettle(context, id, page);
         }
-
-        String urlSuffix = isTomorrow ? "&day=tomorrow" : "";
-        Intent open = pair == null ? new Intent(context, SetupActivity.class)
-            : new Intent(Intent.ACTION_VIEW, Uri.parse(ScheduleData.SITE + "#widget=" + pair.code() + urlSuffix));
-        int openRequestCode = id * 100 + (isTomorrow ? 4 : 3);
-        widget.setOnClickPendingIntent(pageId, PendingIntent.getActivity(context, openRequestCode, open,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        if (all(context, manager).length == 0) renderAll(context);
     }
 
-    private static void update(Context context, AppWidgetManager manager, int id) {
+    private static void update(Context context, AppWidgetManager manager, int id, Integer targetPage) {
+        manager.updateAppWidget(id, buildWidget(context, manager, id, targetPage));
+        if (Build.VERSION.SDK_INT < 31) {
+            try { manager.notifyAppWidgetViewDataChanged(id, R.id.widget_stack); } catch (Exception ignored) { }
+        }
+    }
+
+    static RemoteViews buildWidget(Context context, AppWidgetManager manager, int id, Integer targetPage) {
         ScheduleData.Pair pair = WidgetStore.pair(context);
         WidgetStore.Feed feed = WidgetStore.read(context);
         LocalDate today = ScheduleData.dayVN(Instant.now());
         Bundle size = manager.getAppWidgetOptions(id);
         int height = size == null ? 180 : size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 180);
+        int width = size == null ? 250 : size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
         if (height <= 0) height = 180;
-        int max = Math.max(2, Math.min(7, (height - 120) / 25));
+        if (width <= 0) width = 250;
+        int max = maxRows(height);
+
+        RemoteViews todayCard = buildCard(context, pair, feed, today, false, max, width, height);
+        RemoteViews tomorrowCard = buildCard(context, pair, feed, today.plusDays(1), true, max, width, height);
 
         RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.widget_schedule);
-        fillPage(widget, context, pair, feed, today, false, max, id);
-        fillPage(widget, context, pair, feed, today.plusDays(1), true, max, id);
+        widget.setTextViewText(R.id.widget_dots, "⇅ Kéo để đổi trang");
+        if (Build.VERSION.SDK_INT >= 31) {
+            Api31Stack.attach(widget, R.id.widget_stack, todayCard, tomorrowCard);
+        } else {
+            widget.setRemoteAdapter(R.id.widget_stack, stackServiceIntent(context, id));
+        }
+        widget.setPendingIntentTemplate(R.id.widget_stack, stackTemplateIntent(context, id));
+        if (targetPage != null) {
+            widget.setDisplayedChild(R.id.widget_stack, targetPage == 1 ? 1 : 0);
+        }
 
-        int shown = WidgetStore.page(context, id, WidgetStore.dayMode(context));
-        showPage(widget, shown);
-        widget.setOnClickPendingIntent(R.id.widget_prev, flipIntent(context, id, -1));
+        widget.setOnClickPendingIntent(R.id.widget_prev, flipIntent(context, id, 0));
         widget.setOnClickPendingIntent(R.id.widget_next, flipIntent(context, id, 1));
         widget.setOnClickPendingIntent(R.id.widget_refresh, RefreshReceiver.refreshIntent(context));
-        manager.updateAppWidget(id, widget);
+
+        return widget;
     }
 }

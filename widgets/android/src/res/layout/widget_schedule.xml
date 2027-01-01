@@ -1,53 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-  android:id="@android:id/background" android:orientation="vertical" android:background="@drawable/widget_surface"
-  android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="7dp" android:paddingBottom="9dp"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:orientation="vertical" android:background="@drawable/widget_surface"
+  android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="6dp" android:paddingBottom="8dp"
   android:layout_width="match_parent" android:layout_height="match_parent">
 
   <LinearLayout android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical" android:orientation="horizontal">
     <TextView android:id="@+id/widget_prev" android:layout_width="40dp" android:layout_height="28dp" android:gravity="center"
       android:includeFontPadding="false" android:text="‹" android:textSize="20sp" android:textStyle="bold" android:textColor="#236345"
-      android:contentDescription="Xem trang trước"/>
+      android:contentDescription="Xem trang Hôm nay"/>
     <TextView android:id="@+id/widget_dots" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-      android:gravity="center" android:includeFontPadding="false" android:text="● ○" android:textSize="10sp" android:textColor="#4D695A"
-      android:contentDescription="Trang hôm nay, 1 trên 2"/>
+      android:gravity="center" android:includeFontPadding="false" android:text="⇅ Kéo để đổi trang" android:textSize="10sp" android:textColor="#3F6250"
+      android:maxLines="1" android:ellipsize="end" android:contentDescription="Kéo thẻ lên hoặc xuống để đổi giữa trang Hôm nay và Ngày mai"/>
     <TextView android:id="@+id/widget_next" android:layout_width="40dp" android:layout_height="28dp" android:gravity="center"
       android:includeFontPadding="false" android:text="›" android:textSize="20sp" android:textStyle="bold" android:textColor="#236345"
-      android:contentDescription="Xem trang sau"/>
+      android:contentDescription="Xem trang Ngày mai"/>
     <ImageView android:id="@+id/widget_refresh" android:layout_width="34dp" android:layout_height="28dp" android:padding="5dp"
       android:src="@android:drawable/ic_popup_sync" android:tint="#236345" android:contentDescription="Làm mới lịch"/>
   </LinearLayout>
 
-  <LinearLayout android:id="@+id/page_today" android:orientation="vertical" android:visibility="visible"
-    android:layout_width="match_parent" android:layout_height="wrap_content">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-      <TextView android:id="@+id/heading_today" android:layout_width="0dp" android:layout_weight="1" android:layout_height="27dp"
-        android:gravity="center_vertical" android:includeFontPadding="false" android:text="Lịch hôm nay" android:textSize="15sp" android:textStyle="bold" android:textColor="#163E2D" android:maxLines="1" android:ellipsize="end"/>
-      <TextView android:id="@+id/date_today" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="5dp"
-        android:includeFontPadding="false" android:text="Giờ VN" android:textSize="11sp" android:textColor="#4D695A" android:maxLines="1"/>
-    </LinearLayout>
-    <TextView android:id="@+id/info_today" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:minHeight="15dp" android:layout_marginTop="2dp" android:layout_marginBottom="4dp" android:includeFontPadding="false" android:textSize="10sp"
-      android:text="Mở Widget Lịch học để chọn lớp" android:textColor="#506C5B" android:maxLines="1" android:ellipsize="end"/>
-    <LinearLayout android:id="@+id/widget_rows_today" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-    <TextView android:id="@+id/footer_today" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp"
-      android:includeFontPadding="false" android:textSize="10sp" android:textColor="#506C5B" android:maxLines="1" android:ellipsize="end" android:visibility="gone" android:text=""/>
-  </LinearLayout>
-
-  <LinearLayout android:id="@+id/page_tomorrow" android:orientation="vertical" android:visibility="gone"
-    android:layout_width="match_parent" android:layout_height="wrap_content">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-      <TextView android:id="@+id/heading_tomorrow" android:layout_width="0dp" android:layout_weight="1" android:layout_height="27dp"
-        android:gravity="center_vertical" android:includeFontPadding="false" android:text="Lịch ngày mai" android:textSize="15sp" android:textStyle="bold" android:textColor="#163E2D" android:maxLines="1" android:ellipsize="end"/>
-      <TextView android:id="@+id/date_tomorrow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="5dp"
-        android:includeFontPadding="false" android:text="Giờ VN" android:textSize="11sp" android:textColor="#4D695A" android:maxLines="1"/>
-    </LinearLayout>
-    <TextView android:id="@+id/info_tomorrow" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:minHeight="15dp" android:layout_marginTop="2dp" android:layout_marginBottom="4dp" android:includeFontPadding="false" android:textSize="10sp"
-      android:text="Mở Widget Lịch học để chọn lớp" android:textColor="#506C5B" android:maxLines="1" android:ellipsize="end"/>
-    <LinearLayout android:id="@+id/widget_rows_tomorrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
-    <TextView android:id="@+id/footer_tomorrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp"
-      android:includeFontPadding="false" android:textSize="10sp" android:textColor="#506C5B" android:maxLines="1" android:ellipsize="end" android:visibility="gone" android:text=""/>
-  </LinearLayout>
+  <StackView android:id="@+id/widget_stack" android:layout_width="match_parent" android:layout_height="0dp"
+    android:layout_weight="1" android:layout_marginTop="3dp" android:loopViews="true" android:animateFirstView="false"/>
 
 </LinearLayout>

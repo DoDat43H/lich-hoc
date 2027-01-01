@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical" android:background="@drawable/widget_surface"
+  android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingTop="6dp" android:paddingBottom="10dp"
+  android:layout_width="match_parent" android:layout_height="match_parent">
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="28dp" android:gravity="center_vertical" android:orientation="horizontal">
+    <TextView android:layout_width="40dp" android:layout_height="28dp" android:gravity="center"
+      android:includeFontPadding="false" android:text="‹" android:textSize="20sp" android:textStyle="bold" android:textColor="#236345"/>
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+      android:gravity="center" android:includeFontPadding="false" android:text="⇅ Kéo để đổi trang" android:textSize="10sp" android:textColor="#3F6250"/>
+    <TextView android:layout_width="40dp" android:layout_height="28dp" android:gravity="center"
+      android:includeFontPadding="false" android:text="›" android:textSize="20sp" android:textStyle="bold" android:textColor="#236345"/>
+  </LinearLayout>
+
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:layout_marginTop="3dp" android:background="@drawable/stack_card_bg" android:padding="9dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="22dp" android:orientation="horizontal" android:gravity="center_vertical">
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:includeFontPadding="false"
+        android:text="Lịch hôm nay" android:textSize="14sp" android:textStyle="bold" android:textColor="#163E2D"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false"
+        android:text="T6 · 02/01" android:textSize="10.5sp" android:textColor="#4D695A"/>
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:layout_marginBottom="5dp"
+      android:includeFontPadding="false" android:text="43K + 10A12 · Theo giờ Việt Nam" android:textSize="10sp" android:textColor="#506C5B"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="23dp" android:layout_marginBottom="3dp"
+      android:background="@drawable/row_k43" android:paddingStart="7dp" android:paddingEnd="7dp" android:gravity="center_vertical" android:orientation="horizontal">
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:includeFontPadding="false" android:text="43K" android:textSize="9sp" android:textStyle="bold" android:textColor="#245538"/>
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="Kỹ năng giao tiếp" android:textSize="11sp" android:textColor="#192F25"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="S · 1–4" android:textSize="9sp" android:textColor="#4C6658"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="23dp" android:layout_marginBottom="3dp"
+      android:background="@drawable/row_grade" android:paddingStart="7dp" android:paddingEnd="7dp" android:gravity="center_vertical" android:orientation="horizontal">
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:includeFontPadding="false" android:text="10A12" android:textSize="9sp" android:textStyle="bold" android:textColor="#22576D"/>
+      <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="Toán" android:textSize="11sp" android:textColor="#192F25"/>
+      <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:text="C · 1–2" android:textSize="9sp" android:textColor="#4C6658"/>
+    </LinearLayout>
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center"
+      android:includeFontPadding="false" android:text="⇅ Vuốt lên / xuống hoặc bấm ‹ › để đổi Hôm nay ↔ Ngày mai" android:textSize="9.5sp" android:textColor="#3F6250"/>
+  </LinearLayout>
+
+</LinearLayout>
