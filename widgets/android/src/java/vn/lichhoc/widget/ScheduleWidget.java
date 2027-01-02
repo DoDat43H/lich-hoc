@@ -71,7 +71,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         // Nút ‹/› lật trang trực tiếp trên StackView hiện có (mượt, không dựng lại layout); chỉ chốt trang 1 lần sau 800ms.
         update(context, manager, id, page, false);
-        if (Build.VERSION.SDK_INT < 31) scheduleSettle(context, id, page, false);
+        scheduleSettle(context, id, page, false);
     }
 
     // API 26–30 dùng RemoteViewsService (kết nối adapter bất đồng bộ khi widget vừa tạo mới):
@@ -138,19 +138,6 @@ public final class ScheduleWidget extends AppWidgetProvider {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
         return PendingIntent.getActivity(context, id * 100 + 10, template, flags);
-    }
-
-    // Tách lớp dùng API 31+ để classloader trên Android 8–11 không bao giờ nạp RemoteCollectionItems.
-    private static final class Api31Stack {
-        static void attach(RemoteViews widget, int stackId, RemoteViews todayCard, RemoteViews tomorrowCard) {
-            RemoteViews.RemoteCollectionItems items = new RemoteViews.RemoteCollectionItems.Builder()
-                .addItem(0L, todayCard)
-                .addItem(1L, tomorrowCard)
-                .setViewTypeCount(1)
-                .setHasStableIds(true)
-                .build();
-            widget.setRemoteAdapter(stackId, items);
-        }
     }
 
     static int maxRows(int heightDp) {
@@ -315,18 +302,24 @@ public final class ScheduleWidget extends AppWidgetProvider {
     }
 
     private static void update(Context context, AppWidgetManager manager, int id, Integer targetPage, boolean rotateSession) {
-        boolean freshSession = rotateSession && Build.VERSION.SDK_INT < 31;
+        // Áp dụng cứu hộ phiên mới trên MỌI phiên bản Android (kể cả Android 12+ / MIUI / HyperOS):
+        // launcher không giữ StackView cũ khi layoutId đổi, FilterComparison không chặn Intent mới.
+        boolean freshSession = rotateSession;
         if (freshSession) {
             WidgetStore.rotateStackSession(context, id);
             if (targetPage == null) targetPage = WidgetStore.page(context, id, WidgetStore.dayMode(context));
         }
         manager.updateAppWidget(id, buildWidget(context, manager, id, targetPage));
-        if (Build.VERSION.SDK_INT < 31) {
-            try { manager.notifyAppWidgetViewDataChanged(id, R.id.widget_stack); } catch (Exception ignored) { }
-            // Phiên adapter mới kết nối bất đồng bộ và setAdapter đặt lại mWhichChild=0:
-            // chốt lại đúng trang đích sau khi adapter kết nối xong (rotateSession=false để không xoay lặp).
-            if (freshSession && targetPage != null) scheduleSettle(context, id, targetPage, true);
-        }
+        try { manager.notifyAppWidgetViewDataChanged(id, R.id.widget_stack); } catch (Exception ignored) { }
+        // Kết nối RemoteViewsService là bất đồng bộ trên mọi SDK và setAdapter đặt lại mWhichChild=0:
+        // chốt lại đúng trang đích sau khi adapter kết nối xong (rotateSession=false để không xoay lặp).
+        if (freshSession && targetPage != null) scheduleSettle(context, id, targetPage, true);
+    }
+
+    static int outerLayouts(int index) {
+        int[] ids = {R.layout.zz_schedule_stack_page_v3, R.layout.zz_schedule_stack_page_v3b,
+                     R.layout.zz_schedule_stack_page_v3c, R.layout.zz_schedule_stack_page_v3d};
+        return ids[((index % 4) + 4) % 4];
     }
 
     static RemoteViews buildWidget(Context context, AppWidgetManager manager, int id, Integer targetPage) {
@@ -343,21 +336,23 @@ public final class ScheduleWidget extends AppWidgetProvider {
         RemoteViews todayCard = buildCard(context, pair, feed, today, false, max, width, height);
         RemoteViews tomorrowCard = buildCard(context, pair, feed, today.plusDays(1), true, max, width, height);
 
-        // Trên Android 8–11: mỗi khi xoay phiên kết nối adapter (freshSession), chẵn/lẻ phiên chọn 1 trong 2
+        // Mỗi khi xoay phiên kết nối adapter (freshSession) trên mọi SDK, chẵn/lẻ phiên chọn 1 trong 2
         // file layout sinh đôi giống hệt nhau. Vì layoutId đổi, AppWidgetHostView bắt buộc gọi apply()
         // inflate một StackView MỚI TINH thay vì reapply lên StackView đang kẹt (mAdapter/mViewsMap lỗi).
         // Khi phiên không đổi (refresh nền thông thường), layoutId giữ nguyên nên vẫn reapply mượt tại chỗ.
-        int outerLayout = R.layout.zz_schedule_stack_page_v3;
-        if (Build.VERSION.SDK_INT < 31 && (WidgetStore.stackSession(context, id) % 2L == 0L)) {
-            outerLayout = R.layout.zz_schedule_stack_page_v3b;
-        }
+        // Dùng 4 layout vỏ sinh đôi giống hệt nhau (ID resource khác nhau) và quay vòng theo phiên mỗi lần
+        // cứu hộ tiến đúng 1 bước. Nếu chỉ có 2 layout, khi 2 lần cứu hộ xảy ra sát nhau trước khi launcher kịp
+        // áp bản đầu (hoặc launcher huỷ inflate bất đồng bộ đang chạy), parity chẵn/lẻ sẽ quay lại đúng layoutId
+        // cũ khiến launcher reapply lên StackView cũ. Với 4 layout, phải bỏ sót tới 3 bản cập nhật liên tiếp mới trùng.
+        int outerLayout = outerLayouts((int) ((WidgetStore.stackSession(context, id) - 1L) & 3L));
         RemoteViews widget = new RemoteViews(context.getPackageName(), outerLayout);
         widget.setTextViewText(R.id.widget_dots, "⇅ Kéo để đổi trang");
-        if (Build.VERSION.SDK_INT >= 31) {
-            Api31Stack.attach(widget, R.id.widget_stack, todayCard, tomorrowCard);
-        } else {
-            widget.setRemoteAdapter(R.id.widget_stack, stackServiceIntent(context, id));
-        }
+        // Dùng thống nhất RemoteViewsService (ScheduleStackService) trên mọi Android 8–16.
+        // Trên Android 12+ tuyệt đối không dùng RemoteCollectionItems: lớp đó tạo AdapterChildHostView
+        // bên trong tiến trình launcher và gọi trực tiếp StackView.setAdapter -> launcher MIUI/HyperOS
+        // không dựng được thẻ (ô widget chỉ hiện thanh nút phía trên). RemoteViewsService chạy Factory
+        // trong tiến trình app Lịch học, MIUI/HyperOS bind và hiển thị đầy đủ.
+        widget.setRemoteAdapter(R.id.widget_stack, stackServiceIntent(context, id));
         widget.setPendingIntentTemplate(R.id.widget_stack, stackTemplateIntent(context, id));
         if (targetPage != null) {
             widget.setDisplayedChild(R.id.widget_stack, targetPage == 1 ? 1 : 0);

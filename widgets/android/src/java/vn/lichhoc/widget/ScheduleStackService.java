@@ -9,8 +9,9 @@ import android.widget.RemoteViewsService;
 import java.time.Instant;
 import java.time.LocalDate;
 
-// Adapter collection cho StackView trên Android 8–11 (API 26–30).
-// Android 12+ dùng RemoteCollectionItems nhúng trực tiếp trong RemoteViews.
+// Adapter collection cho StackView qua RemoteViewsService trên mọi Android 8–16 (API 26+).
+// Factory chạy trong tiến trình app Lịch học, dựng thẻ bằng tài nguyên của app — cách mà launcher
+// MIUI/HyperOS trên Android 12–16 hỗ trợ ổn định (tránh lỗi trống thẻ của RemoteCollectionItems).
 public final class ScheduleStackService extends RemoteViewsService {
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent) {
         return new Factory(getApplicationContext(), intent);
