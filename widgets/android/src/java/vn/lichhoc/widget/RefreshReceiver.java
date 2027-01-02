@@ -54,20 +54,20 @@ public final class RefreshReceiver extends BroadcastReceiver {
         try {
             if (ACTION_PINNED.equals(action)) {
                 Toast.makeText(context, "Đã thêm widget Lịch học hôm nay ra màn hình chính!", Toast.LENGTH_LONG).show();
-                ScheduleWidget.renderAll(context);
+                ScheduleWidget.renderAll(context, true);
                 RefreshJob.ensurePeriodic(context);
                 trigger(context, true);
                 return;
             }
             if (ACTION_MIDNIGHT.equals(action)) {
-                ScheduleWidget.renderAll(context);
+                ScheduleWidget.renderAll(context, false);
                 RefreshJob.ensurePeriodic(context);
                 ensureMidnightAlarm(context);
                 if (WidgetStore.pair(context) != null) trigger(context, true);
                 return;
             }
             if (ACTION_REFRESH.equals(action)) {
-                ScheduleWidget.renderAll(context);
+                ScheduleWidget.renderAll(context, true);
                 RefreshJob.ensurePeriodic(context);
                 trigger(context, true);
             }

@@ -42,6 +42,21 @@ final class WidgetStore {
     }
     static void savePage(Context context, int widgetId, int page) { prefs(context).edit().putInt("page-" + widgetId, page == 1 ? 1 : 0).apply(); }
     static void forgetPage(Context context, int widgetId) { prefs(context).edit().remove("page-" + widgetId).apply(); }
+
+    // Phiên kết nối adapter trên Android 8–11: nằm trong URI data của service intent để
+    // AdapterViewAnimator.setRemoteViewsAdapter nhận ra thay đổi qua Intent.FilterComparison
+    // (FilterComparison bỏ qua extras nên đặt version trong extra không có tác dụng).
+    static long stackSession(Context context, int widgetId) {
+        return prefs(context).getLong("stack-session-" + widgetId, 1L);
+    }
+    static synchronized long rotateStackSession(Context context, int widgetId) {
+        long next = prefs(context).getLong("stack-session-seq", 1L) + 1L;
+        prefs(context).edit()
+            .putLong("stack-session-seq", next)
+            .putLong("stack-session-" + widgetId, next)
+            .commit();
+        return next;
+    }
     private static AtomicFile file(Context context) { return new AtomicFile(new File(context.getFilesDir(), CACHE)); }
     static Feed read(Context context) {
         Feed known = current;

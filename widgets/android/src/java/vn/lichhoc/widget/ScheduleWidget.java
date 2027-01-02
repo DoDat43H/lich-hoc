@@ -32,7 +32,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
     private static final String EXTRA_PAGE = "target-page";
     private static final String EXTRA_DIR = "flip-dir";
     private static final Handler UI = new Handler(Looper.getMainLooper());
-    private static final Map<Integer, Runnable> PENDING_SETTLE = new HashMap<>();
+    private static final Map<Integer, List<Runnable>> PENDING_SETTLE = new HashMap<>();
 
     @Override public void onReceive(Context context, Intent intent) {
         if (intent != null && ACTION_FLIP.equals(intent.getAction())) {
@@ -55,7 +55,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
         }
         if (intent != null && MIUI_UPDATE.equals(intent.getAction())) {
             try {
-                renderAll(context);
+                renderAll(context, true);
                 RefreshJob.ensurePeriodic(context);
                 fetchInBroadcast(context, false);
             } catch (Exception failure) {
@@ -69,35 +69,50 @@ public final class ScheduleWidget extends AppWidgetProvider {
     private static void showPage(Context context, int id, int page) {
         WidgetStore.savePage(context, id, page);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
-        update(context, manager, id, page);
-        if (Build.VERSION.SDK_INT < 31) scheduleSettle(context, id, page);
+        // Nút ‹/› lật trang trực tiếp trên StackView hiện có (mượt, không dựng lại layout); chỉ chốt trang 1 lần sau 800ms.
+        update(context, manager, id, page, false);
+        if (Build.VERSION.SDK_INT < 31) scheduleSettle(context, id, page, false);
     }
 
     // API 26–30 dùng RemoteViewsService (kết nối adapter bất đồng bộ khi widget vừa tạo mới):
     // gửi lại đúng trang đích một lần sau khi adapter đã gắn để không bị về trang 0 do đợi kết nối.
-    private static void scheduleSettle(Context context, int id, int page) {
+    private static void scheduleSettle(Context context, int id, int page, boolean multiShot) {
+        // Khi adapter mới kết nối bất đồng bộ trên Android 8–11, các lệnh setDisplayedChild gửi khi
+        // mAdapter còn null bị StackView bỏ qua. Chốt lại ở 3 mốc thởi gian để kể cả khi MIUI bận làm
+        // service bind chậm, lệnh chốt cuối cùng vẫn rơi vào lúc adapter đã gắn xong. Mỗi lệnh là
+        // setDisplayedChild idempotent, và chỉ giữ batch mới nhất cho mỗi widgetId.
         final Context app = context.getApplicationContext();
+        long[] delays = multiShot ? new long[]{800L, 1800L, 3200L} : new long[]{800L};
         synchronized (PENDING_SETTLE) {
-            Runnable old = PENDING_SETTLE.remove(id);
-            if (old != null) UI.removeCallbacks(old);
-            Runnable task = new Runnable() {
-                @Override public void run() {
-                    synchronized (PENDING_SETTLE) { PENDING_SETTLE.remove(id); }
-                    try {
-                        AppWidgetManager manager = AppWidgetManager.getInstance(app);
-                        for (int existing : manager.getAppWidgetIds(new ComponentName(app, ScheduleWidget.class))) {
-                            if (existing == id) {
-                                update(app, manager, id, page);
-                                return;
-                            }
+            List<Runnable> old = PENDING_SETTLE.remove(id);
+            if (old != null) for (Runnable r : old) UI.removeCallbacks(r);
+            final List<Runnable> batch = new ArrayList<>();
+            PENDING_SETTLE.put(id, batch);
+            for (long delay : delays) {
+                Runnable task = new Runnable() {
+                    @Override public void run() {
+                        synchronized (PENDING_SETTLE) {
+                            List<Runnable> cur = PENDING_SETTLE.get(id);
+                            if (cur != batch) return;
+                            cur.remove(this);
+                            if (cur.isEmpty()) PENDING_SETTLE.remove(id);
                         }
-                    } catch (Exception failure) {
-                        Log.w(TAG, "Không chốt được trang widget sau khi gắn adapter", failure);
+                        try {
+                            AppWidgetManager manager = AppWidgetManager.getInstance(app);
+                            for (int existing : manager.getAppWidgetIds(new ComponentName(app, ScheduleWidget.class))) {
+                                if (existing == id) {
+                                    update(app, manager, id, page, false);
+                                    return;
+                                }
+                            }
+                        } catch (Exception failure) {
+                            Log.w(TAG, "Không chốt được trang widget sau khi gắn adapter", failure);
+                        }
                     }
-                }
-            };
-            PENDING_SETTLE.put(id, task);
-            UI.postDelayed(task, 800L);
+                };
+                batch.add(task);
+                UI.postDelayed(task, delay);
+            }
         }
     }
 
@@ -109,10 +124,10 @@ public final class ScheduleWidget extends AppWidgetProvider {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private static Intent stackServiceIntent(Context context, int id) {
+    static Intent stackServiceIntent(Context context, int id) {
         return new Intent(context, ScheduleStackService.class)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            .setData(Uri.parse("lichhoc://stack/" + id));
+            .setData(Uri.parse("lichhoc://stack/" + id + "?s=" + WidgetStore.stackSession(context, id)));
     }
 
     private static PendingIntent stackTemplateIntent(Context context, int id) {
@@ -212,7 +227,7 @@ public final class ScheduleWidget extends AppWidgetProvider {
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         for (int id : ids) {
-            try { update(context, manager, id, null); }
+            try { update(context, manager, id, null, true); }
             catch (Exception failure) { Log.w(TAG, "Lỗi dựng RemoteViews cho widget " + id, failure); }
         }
         try { RefreshJob.ensurePeriodic(context); } catch (Exception ignored) { }
@@ -268,10 +283,18 @@ public final class ScheduleWidget extends AppWidgetProvider {
     }
 
     static void renderAll(Context context) {
+        renderAll(context, false);
+    }
+
+    // forceReconnect = true (Làm mới, Lưu lớp, MIUI update, nút đổi trang): trên Android 8–11 tạo phiên
+    // kết nối adapter mới để phục hồi chắc chắn nếu StackView bị mất mAdapter hoặc kết nối bị ngắt lúc cài đè.
+    // forceReconnect = false (cập nhật nền định kỳ / sau khi tải feed): giữ nguyên phiên đang chạy và dùng
+    // notifyAppWidgetViewDataChanged để nạp dữ liệu mới tại chỗ, không mất trang user đang xem.
+    static void renderAll(Context context, boolean forceReconnect) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (int id : all(context, manager)) {
             // targetPage = null: cập nhật nội dung thẻ nhưng giữ nguyên trang user đang vuốt xem.
-            try { update(context, manager, id, null); }
+            try { update(context, manager, id, null, forceReconnect); }
             catch (Exception failure) { Log.w(TAG, "Lỗi render widget " + id, failure); }
         }
     }
@@ -281,17 +304,28 @@ public final class ScheduleWidget extends AppWidgetProvider {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         for (int id : all(context, manager)) {
             WidgetStore.savePage(context, id, page);
-            try { update(context, manager, id, page); }
+            try { update(context, manager, id, page, true); }
             catch (Exception failure) { Log.w(TAG, "Lỗi đặt trang ban đầu cho widget " + id, failure); }
-            if (Build.VERSION.SDK_INT < 31) scheduleSettle(context, id, page);
         }
-        if (all(context, manager).length == 0) renderAll(context);
+        if (all(context, manager).length == 0) renderAll(context, true);
     }
 
     private static void update(Context context, AppWidgetManager manager, int id, Integer targetPage) {
+        update(context, manager, id, targetPage, false);
+    }
+
+    private static void update(Context context, AppWidgetManager manager, int id, Integer targetPage, boolean rotateSession) {
+        boolean freshSession = rotateSession && Build.VERSION.SDK_INT < 31;
+        if (freshSession) {
+            WidgetStore.rotateStackSession(context, id);
+            if (targetPage == null) targetPage = WidgetStore.page(context, id, WidgetStore.dayMode(context));
+        }
         manager.updateAppWidget(id, buildWidget(context, manager, id, targetPage));
         if (Build.VERSION.SDK_INT < 31) {
             try { manager.notifyAppWidgetViewDataChanged(id, R.id.widget_stack); } catch (Exception ignored) { }
+            // Phiên adapter mới kết nối bất đồng bộ và setAdapter đặt lại mWhichChild=0:
+            // chốt lại đúng trang đích sau khi adapter kết nối xong (rotateSession=false để không xoay lặp).
+            if (freshSession && targetPage != null) scheduleSettle(context, id, targetPage, true);
         }
     }
 
@@ -309,7 +343,15 @@ public final class ScheduleWidget extends AppWidgetProvider {
         RemoteViews todayCard = buildCard(context, pair, feed, today, false, max, width, height);
         RemoteViews tomorrowCard = buildCard(context, pair, feed, today.plusDays(1), true, max, width, height);
 
-        RemoteViews widget = new RemoteViews(context.getPackageName(), R.layout.layout_schedule_stack);
+        // Trên Android 8–11: mỗi khi xoay phiên kết nối adapter (freshSession), chẵn/lẻ phiên chọn 1 trong 2
+        // file layout sinh đôi giống hệt nhau. Vì layoutId đổi, AppWidgetHostView bắt buộc gọi apply()
+        // inflate một StackView MỚI TINH thay vì reapply lên StackView đang kẹt (mAdapter/mViewsMap lỗi).
+        // Khi phiên không đổi (refresh nền thông thường), layoutId giữ nguyên nên vẫn reapply mượt tại chỗ.
+        int outerLayout = R.layout.zz_schedule_stack_page_v3;
+        if (Build.VERSION.SDK_INT < 31 && (WidgetStore.stackSession(context, id) % 2L == 0L)) {
+            outerLayout = R.layout.zz_schedule_stack_page_v3b;
+        }
+        RemoteViews widget = new RemoteViews(context.getPackageName(), outerLayout);
         widget.setTextViewText(R.id.widget_dots, "⇅ Kéo để đổi trang");
         if (Build.VERSION.SDK_INT >= 31) {
             Api31Stack.attach(widget, R.id.widget_stack, todayCard, tomorrowCard);
